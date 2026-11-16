@@ -77,6 +77,13 @@ check('server.mjs 存在', existsSync(join(ROOT, 'server.mjs')))
 check('Vue 入口与路由存在', existsSync(join(ROOT, 'src', 'main.js')) && existsSync(join(ROOT, 'src', 'router.js')))
 check('Vue 用户页已迁移', ['HomePage.vue', 'BirdCatalogPage.vue', 'BirdDetailPage.vue', 'ProfilePage.vue', 'DiaryPage.vue', 'LeaderboardPage.vue']
   .every((name) => existsSync(join(ROOT, 'src', 'pages', name))))
+check('RBAC 管理与无权访问页存在', ['AdminRbacPage.vue', 'ForbiddenPage.vue']
+  .every((name) => existsSync(join(ROOT, 'src', 'pages', name))))
+const routerSource = readFileSync(join(ROOT, 'src', 'router.js'), 'utf8')
+check('RBAC 路由带权限元数据', routerSource.includes("path: '/admin/rbac'")
+  && routerSource.includes("permission: 'admin.rbac.manage'"))
+const sessionSource = readFileSync(join(ROOT, 'src', 'stores', 'session.js'), 'utf8')
+check('会话暴露权限判断', sessionSource.includes('hasPermission(permissionCode)'))
 const packageJson = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 check('Vue / Pinia / Vue Router 依赖已配置', ['vue', 'pinia', 'vue-router'].every((name) => packageJson.dependencies?.[name]))
 check('Vite 开发和生产构建脚本已配置', Boolean(packageJson.scripts?.dev && packageJson.scripts?.build))

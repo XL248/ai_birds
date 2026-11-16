@@ -5,6 +5,7 @@ import com.eco.bird.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -22,6 +23,7 @@ public class UserController {
     }
 
     @GetMapping("/profile")
+    @PreAuthorize("hasAuthority('user.profile.read')")
     public ResponseEntity<Map<String, Object>> profile(HttpSession session) {
         Integer userId = getUserId(session);
         if (userId == null) {
@@ -35,6 +37,7 @@ public class UserController {
     }
 
     @PutMapping("/profile")
+    @PreAuthorize("hasAuthority('user.profile.update')")
     public ResponseEntity<Map<String, Object>> updateProfile(@RequestBody Map<String, String> body, HttpSession session) {
         Integer userId = getUserId(session);
         if (userId == null) {
@@ -56,6 +59,7 @@ public class UserController {
     }
 
     @PutMapping("/password")
+    @PreAuthorize("hasAuthority('user.password.update')")
     public ResponseEntity<Map<String, Object>> changePassword(@RequestBody Map<String, String> body, HttpSession session) {
         Integer userId = getUserId(session);
         if (userId == null) {

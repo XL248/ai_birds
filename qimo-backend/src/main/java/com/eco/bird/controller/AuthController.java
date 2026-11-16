@@ -1,6 +1,8 @@
 package com.eco.bird.controller;
 
 import com.eco.bird.entity.User;
+import com.eco.bird.rbac.application.RbacService;
+import com.eco.bird.rbac.domain.EffectiveAuthorization;
 import com.eco.bird.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +18,7 @@ import java.util.Map;
 public class AuthController {
 
     private final UserService userService;
+    private final RbacService rbacService;
 
     @PostMapping("/register")
     public ResponseEntity<Map<String, Object>> register(@RequestBody Map<String, String> body) {
@@ -70,6 +73,10 @@ public class AuthController {
         result.put("success", true);
         result.put("message", "登录成功");
         result.put("username", user.getUsername());
+        EffectiveAuthorization authorization =
+                rbacService.effectiveAuthorization(user.getId());
+        result.put("roles", authorization.roles());
+        result.put("permissions", authorization.permissions());
         return ResponseEntity.ok(result);
     }
 
@@ -89,8 +96,14 @@ public class AuthController {
         if (userId != null) {
             result.put("loggedIn", true);
             result.put("username", session.getAttribute("username"));
+            EffectiveAuthorization authorization =
+                    rbacService.effectiveAuthorization(userId);
+            result.put("roles", authorization.roles());
+            result.put("permissions", authorization.permissions());
         } else {
             result.put("loggedIn", false);
+            result.put("roles", java.util.List.of());
+            result.put("permissions", java.util.List.of());
         }
         return ResponseEntity.ok(result);
     }

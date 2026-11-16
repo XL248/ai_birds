@@ -36,7 +36,7 @@ qimo-backend/
     │   ├── config/
     │   │   ├── CorsConfig.java             ★ 新增：跨源配置
     │   │   ├── WebMvcConfiguration.java    ★ 新增：/ -> /api/health
-    │   │   ├── SecurityConfig.java         放行所有请求、关掉表单登录
+    │   │   ├── SecurityConfig.java         Session 认证、URL 角色与方法权限点校验
     │   │   ├── SessionConfig.java          ★ 改写：清掉从未生效的 Cookie 改名 Bean
     │   │   └── MyBatisPlusConfig.java      created_at / updated_at 自动填充
     │   ├── controller/
@@ -44,6 +44,8 @@ qimo-backend/
     │   │   ├── AuthController.java         /api/auth/**
     │   │   ├── UserController.java         /api/user/**
     │   │   └── SocialController.java       /api/social/**
+    │   ├── rbac/                            角色、权限、关联表和权限管理 API
+    │   ├── security/                        Session -> Spring Security 权限过滤器
     │   ├── dto/
     │   │   ├── LeaderboardDTO.java         ★ 改写：字段名对齐前端（下划线）
     │   │   └── 其余 DTO                     原样保留
@@ -53,7 +55,8 @@ qimo-backend/
     │   ├── entity/ mapper/                 原样保留
     └── resources/
         ├── application.properties          已改写（含 CORS、会话、建表开关）
-        └── init.sql                        建表脚本（原样保留，内容本来就是好的）
+        ├── init.sql                        业务表脚本
+        └── rbac.sql                        RBAC 表与种子数据（启动时幂等执行）
 ```
 
 ★ = 本次改造新增或改写的文件。
@@ -68,11 +71,12 @@ qimo-backend/
 前置：**JDK 17**（不是 8）+ MySQL + Maven。
 
 ```powershell
-# 1. 建库建表（init.sql 里也做了，这步可以跳过）
+# 1. 首次创建数据库和表（需要 MySQL 管理账号）
 mysql -u root -p < src/main/resources/init.sql
 
-# 2. 改数据库密码
-#    src/main/resources/application.properties 里的 spring.datasource.password
+# 2. 在当前 PowerShell 会话设置应用要使用的 MySQL 凭据
+$env:DB_USERNAME = "root"
+$env:DB_PASSWORD = "<你的 MySQL 密码>"
 
 # 3. 起后端
 mvn spring-boot:run
@@ -82,12 +86,26 @@ mvn -DskipTests package
 java -jar target/bird-watcher-1.0-SNAPSHOT.jar
 ```
 
-验证：
+首次启动会自动创建 RBAC 表，并在账号不存在时创建超级管理员：
+
+```text
+用户名：admin
+密码：Admin123456
+```
+
+生产环境必须通过 `APP_BOOTSTRAP_ADMIN_USERNAME`、`APP_BOOTSTRAP_ADMIN_PASSWORD`
+修改，或在创建管理员后设置 `APP_BOOTSTRAP_ADMIN_ENABLED=false`。
+
+启动后用不依赖数据库的探针验证进程仍在运行：
 
 ```powershell
 curl http://localhost:8080/api/health
 # {"success":true,"service":"qimo-backend","apiPrefix":"/api","time":"..."}
 ```
+
+数据库凭据通过 `DB_USERNAME` / `DB_PASSWORD` 提供，未设置时用户名默认为 `root`、密码为空。
+数据库相关接口仍需要有效凭据以及已建好的表；数据库不可用时，健康检查仍可访问，方便先确认
+Web 服务已启动。要让启动时自动执行建表脚本，可在启动前设置 `$env:DB_INIT_MODE = "always"`。
 
 > **JDK 版本是这次踩到的一个坑**：这台机器上 `JAVA_HOME` 指向 `jdk1.8.0_202`，
 > 而 Spring Boot 3.x 要求 17+。用 8 编译会直接失败。请确认：
@@ -116,7 +134,22 @@ curl http://localhost:8080/api/health
 | POST | `/api/auth/register` | `{username, password}` | 用户名 2–32 字符不含空格；密码 ≥6 位。重名 409 |
 | POST | `/api/auth/login` | `{username, password}` | 成功写 session；失败 401 |
 | POST | `/api/auth/logout` | — | `session.invalidate()` |
-| GET | `/api/auth/me` | — | `{loggedIn, username?}` |
+| GET | `/api/auth/me` | — | `{loggedIn, username?, roles, permissions}` |
+
+### RBAC 管理 `/api/admin`
+
+所有 `/api/admin/**` 先要求 `ADMIN` 或 `SUPER_ADMIN` 角色；涉及权限配置的接口
+再要求具体权限点。前端入口为 `/admin/rbac`，仅 `admin.rbac.manage` 权限可见。
+
+| 方法 | 路径 | 权限 | 说明 |
+|---|---|---|---|
+| GET | `/api/admin/access` | `admin.console.access` | 校验管理员后台访问能力 |
+| GET | `/api/admin/rbac/overview` | 超级管理员 | 读取角色、权限分组和用户角色 |
+| PUT | `/api/admin/rbac/roles/{roleId}/permissions` | 超级管理员 | 替换角色权限 |
+| PUT | `/api/admin/rbac/users/{userId}/roles` | 超级管理员 | 替换用户角色 |
+
+内置角色为 `USER`、`ADMIN`、`SUPER_ADMIN`。超级管理员固定拥有全部权限，
+系统禁止移除最后一个超级管理员，普通角色也不能被授予 `admin.rbac.manage`。
 
 ### 用户 `/api/user`
 
@@ -206,6 +239,7 @@ ALTER TABLE comments
 
 ```properties
 app.cors.allowed-origins=http://localhost:5173,http://127.0.0.1:5173
+app.cors.allowed-origin-patterns=http://localhost:*,http://127.0.0.1:*
 ```
 
 为什么**必须写精确来源、不能用 `*`**：本项目登录态靠 Cookie，需要
@@ -245,7 +279,7 @@ server {
     root /var/www/qimo-frontend;
     index index.html;
 
-    location / { try_files $uri $uri/ =404; }
+    location / { try_files $uri $uri/ /index.html; }
 
     location /api/ {
         proxy_pass http://127.0.0.1:8080;
@@ -276,22 +310,22 @@ mvn -DskipTests package
 
 ## 7. 数据库
 
-`init.sql` 建 8 张表：`users`、`sessions`、`checkins`、`favorites`、`comments`、
-`diary`、`achievements`（以及一个应用账号 `bird_app`）。
+`init.sql` 建业务表：`users`、`sessions`、`checkins`、`favorites`、`comments`、
+`diary`、`achievements`（以及一个应用账号 `bird_app`）。应用启动时还会根据
+`rbac.sql` 幂等创建 `sys_role`、`sys_permission`、`sys_user_role`、
+`sys_role_permission` 四张 RBAC 表。
 
-`application.properties` 里：
+默认不会在应用启动时执行建表脚本，避免数据库认证失败或暂时不可用时让整个 API 进程退出。
+需要自动执行时设置 `DB_INIT_MODE=always`。相关配置为：
 
 ```properties
-spring.sql.init.mode=always
+spring.sql.init.mode=${DB_INIT_MODE:never}
 spring.sql.init.schema-locations=classpath:init.sql
 spring.sql.init.continue-on-error=true
 ```
 
-脚本里全是 `CREATE TABLE IF NOT EXISTS`，重复执行是安全的。加了 `continue-on-error=true`
-是因为脚本末尾的 `CREATE USER IF NOT EXISTS` / `GRANT` 需要额外权限，普通账号执行会报错——
-原先那样会把整个后端起不来，现在只是打一条日志。
-
-生产环境如果不想每次启动都跑建表脚本，把 `mode` 改成 `never` 即可。
+脚本里的建表语句使用 `CREATE TABLE IF NOT EXISTS`，可以重复执行。数据库认证和连通性需通过
+`DB_USERNAME`、`DB_PASSWORD` 配置；`continue-on-error` 不能忽略无法建立数据库连接的错误。
 
 ---
 

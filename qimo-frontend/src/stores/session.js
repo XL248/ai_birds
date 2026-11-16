@@ -2,7 +2,13 @@ import { defineStore } from 'pinia'
 import { api } from '../api.js'
 
 export const useSessionStore = defineStore('session', {
-  state: () => ({ user: null, ready: false, authOpen: false, authMode: 'login', busy: false }),
+  state: () => ({
+    user: null,
+    ready: false,
+    authOpen: false,
+    authMode: 'login',
+    busy: false
+  }),
   actions: {
     openAuth(mode = 'login') {
       this.authMode = mode
@@ -11,7 +17,13 @@ export const useSessionStore = defineStore('session', {
     async refresh() {
       try {
         const result = await api.get('/api/auth/me')
-        this.user = result.loggedIn ? { username: result.username } : null
+        this.user = result.loggedIn
+          ? {
+              username: result.username,
+              roles: result.roles || [],
+              permissions: result.permissions || []
+            }
+          : null
       } catch {
         this.user = null
       } finally {
@@ -40,6 +52,12 @@ export const useSessionStore = defineStore('session', {
     async logout() {
       await api.post('/api/auth/logout', {})
       this.user = null
+    },
+    hasRole(roleCode) {
+      return this.user?.roles?.includes(roleCode) || false
+    },
+    hasPermission(permissionCode) {
+      return this.user?.permissions?.includes(permissionCode) || false
     }
   }
 })

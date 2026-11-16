@@ -21,7 +21,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * <p>默认监听 {@code http://localhost:8080}，接口前缀 {@code /api}。
  */
 @SpringBootApplication
-@MapperScan("com.eco.bird.mapper")
+@MapperScan({"com.eco.bird.mapper", "com.eco.bird.rbac.infrastructure"})
 public class qidong {
 
     public static void main(String[] args) {

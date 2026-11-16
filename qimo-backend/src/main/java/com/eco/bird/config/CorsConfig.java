@@ -31,6 +31,10 @@ public class CorsConfig implements WebMvcConfigurer {
     @Value("${app.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5500,http://127.0.0.1:5500}")
     private String[] allowedOrigins;
 
+    /** 本机开发端口可能因占用自动切换，允许 localhost / 回环地址的任意端口。 */
+    @Value("${app.cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*}")
+    private String[] allowedOriginPatterns;
+
     /** 预检结果缓存秒数，避免每个请求都先飞一次 OPTIONS。 */
     @Value("${app.cors.max-age:3600}")
     private long maxAge;
@@ -39,6 +43,7 @@ public class CorsConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
                 .allowedOrigins(allowedOrigins)
+                .allowedOriginPatterns(allowedOriginPatterns)
                 // 项目里用了 GET / POST / PUT / DELETE 四种方法
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")

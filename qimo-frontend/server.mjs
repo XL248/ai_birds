@@ -127,7 +127,7 @@ function serveStatic(req, res) {
   if (existsSync(filePath) && statSync(filePath).isDirectory()) {
     filePath = join(filePath, 'index.html')
   }
-  if (!existsSync(filePath) && /^\/(?:birds(?:\/[^/]+)?|diary|leaderboard|profile)$/.test(urlPath)) {
+  if (!existsSync(filePath) && /^\/(?:birds(?:\/[^/]+)?|diary|leaderboard|profile|403|admin(?:\/.+)?)$/.test(urlPath)) {
     filePath = join(STATIC_ROOT, 'index.html')
   }
   if (!existsSync(filePath) || statSync(filePath).isDirectory()) {

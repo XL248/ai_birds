@@ -1,4 +1,4 @@
-# 前端工程说明
+npm# 前端工程说明
 
 羽翼守望者（qimo）的**前端**，从原 Spring Boot 工程迁出后重构为 Vue 3 + Vite 应用。
 首页、图鉴交互、登录注册、个人档案、日记和排行榜由 Vue 管理；原有鸟类与保护知识文章作为静态内容页保留。
@@ -16,7 +16,7 @@ qimo-frontend/
 │   ├── api.js                  带 Session Cookie 的 API 客户端
 │   ├── stores/session.js       Pinia 登录态
 │   ├── components/             公用 Vue 组件
-│   ├── pages/                  首页、图鉴、档案、日记、排行榜
+│   ├── pages/                  首页、图鉴、档案、日记、排行榜、RBAC 管理
 │   └── style.css               响应式样式
 ├── public/                     Vite 原样复制到站点根目录的静态文件
 │   ├── html/                   旧版鸟类 / 栖息地 / 保护知识文章
@@ -99,6 +99,11 @@ QIMO_API.auth.me()
 ```
 
 Vue 页面通过 `src/api.js` 统一处理 JSON、Session Cookie、401 和网络错误。保留下来的历史静态文章页继续用 `public/app/api.js` 的 `QIMO_API`。
+
+RBAC 管理页位于 `/admin/rbac`，路由守卫要求 `admin.rbac.manage` 权限；
+用户菜单也按同一权限点显隐。未登录会进入 `/403` 并保留原目标地址，
+登录或权限生效后自动返回。页面包含角色权限矩阵和用户角色分配，
+实际接口仍由后端再次校验，不能通过直接调用 API 绕过。
 
 历史页 API 层还负责：
 

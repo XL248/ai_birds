@@ -8,6 +8,7 @@ import com.eco.bird.service.SocialService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -27,6 +28,7 @@ public class SocialController {
 
     // ========== 打卡 ==========
     @PostMapping("/checkin")
+    @PreAuthorize("hasAuthority('social.checkin')")
     public ResponseEntity<Map<String, Object>> checkin(@RequestBody Map<String, String> body, HttpSession session) {
         Integer userId = getUserId(session);
         if (userId == null) {
@@ -42,6 +44,7 @@ public class SocialController {
     }
 
     @DeleteMapping("/checkin")
+    @PreAuthorize("hasAuthority('social.checkin')")
     public ResponseEntity<Map<String, Object>> cancelCheckin(@RequestBody Map<String, String> body, HttpSession session) {
         Integer userId = getUserId(session);
         if (userId == null) {
@@ -54,6 +57,7 @@ public class SocialController {
     }
 
     @GetMapping("/checkins")
+    @PreAuthorize("hasAuthority('social.checkin.read')")
     public ResponseEntity<Map<String, Object>> checkins(HttpSession session) {
         Integer userId = getUserId(session);
         if (userId == null) {
@@ -80,6 +84,7 @@ public class SocialController {
 
     // ========== 收藏 ==========
     @PostMapping("/favorite")
+    @PreAuthorize("hasAuthority('social.favorite')")
     public ResponseEntity<Map<String, Object>> favorite(@RequestBody Map<String, String> body, HttpSession session) {
         Integer userId = getUserId(session);
         if (userId == null) {
@@ -94,6 +99,7 @@ public class SocialController {
     }
 
     @DeleteMapping("/favorite")
+    @PreAuthorize("hasAuthority('social.favorite')")
     public ResponseEntity<Map<String, Object>> cancelFavorite(@RequestBody Map<String, String> body, HttpSession session) {
         Integer userId = getUserId(session);
         if (userId == null) {
@@ -105,6 +111,7 @@ public class SocialController {
     }
 
     @GetMapping("/favorites")
+    @PreAuthorize("hasAuthority('social.favorite.read')")
     public ResponseEntity<Map<String, Object>> favorites(HttpSession session) {
         Integer userId = getUserId(session);
         if (userId == null) {
@@ -123,6 +130,7 @@ public class SocialController {
     }
 
     @PostMapping("/comment")
+    @PreAuthorize("hasAuthority('social.comment.create')")
     public ResponseEntity<Map<String, Object>> comment(@RequestBody Map<String, String> body, HttpSession session) {
         Integer userId = getUserId(session);
         if (userId == null) {
@@ -142,6 +150,7 @@ public class SocialController {
 
     // ========== 日记 ==========
     @PostMapping("/diary")
+    @PreAuthorize("hasAuthority('social.diary.create')")
     public ResponseEntity<Map<String, Object>> addDiary(@RequestBody Map<String, String> body, HttpSession session) {
         Integer userId = getUserId(session);
         if (userId == null) {
@@ -184,6 +193,7 @@ public class SocialController {
 
     // ========== 成就 ==========
     @GetMapping("/achievements")
+    @PreAuthorize("hasAuthority('social.achievements.read')")
     public ResponseEntity<Map<String, Object>> achievements(HttpSession session) {
         Integer userId = getUserId(session);
         if (userId == null) {

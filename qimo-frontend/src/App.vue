@@ -56,6 +56,7 @@ async function logout() {
                     <a href="/html/user/profile.html" @click="closeMenu"><i class="fas fa-user"></i>个人中心</a>
                     <a href="/html/user/diary.html" @click="closeMenu"><i class="fas fa-book-open"></i>观鸟日记</a>
                     <a href="/html/user/leaderboard.html" @click="closeMenu"><i class="fas fa-trophy"></i>排行榜</a>
+                    <RouterLink v-if="session.hasPermission('admin.rbac.manage')" to="/admin/rbac" @click="closeMenu"><i class="fas fa-shield-alt"></i>权限分配</RouterLink>
                     <button class="nav-logout-btn" type="button" @click="logout"><i class="fas fa-sign-out-alt"></i>退出</button>
                   </div>
                 </div>

@@ -5,10 +5,12 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.eco.bird.dto.UserProfileDTO;
 import com.eco.bird.entity.User;
 import com.eco.bird.mapper.UserMapper;
+import com.eco.bird.rbac.application.RbacService;
 import com.eco.bird.service.UserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Objects;
 
@@ -16,9 +18,11 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {
 
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final PasswordEncoder passwordEncoder;
+    private final RbacService rbacService;
 
     @Override
+    @Transactional
     public boolean register(String username, String password) {
         // 检查用户名是否已存在
         QueryWrapper<User> wrapper = new QueryWrapper<>();
@@ -29,7 +33,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         User user = new User();
         user.setUsername(username);
         user.setPassword(passwordEncoder.encode(password));
-        return baseMapper.insert(user) > 0;
+        if (baseMapper.insert(user) <= 0) {
+            return false;
+        }
+        rbacService.assignDefaultRole(user.getId());
+        return true;
     }
 
     @Override
