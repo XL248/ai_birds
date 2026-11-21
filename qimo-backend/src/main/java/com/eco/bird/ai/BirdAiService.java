@@ -1,0 +1,265 @@
+package com.eco.bird.ai;
+
+import com.eco.bird.birdcatalog.BirdCatalogService;
+import com.eco.bird.birdcatalog.BirdItem;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+@Slf4j
+@Service
+public class BirdAiService {
+    private final BirdCatalogService birdCatalogService;
+    private final ObjectMapper objectMapper;
+    private final AiFeedbackService feedbackService;
+    private final RestTemplate restTemplate;
+    private final boolean enabled;
+    private final String baseUrl;
+    private final long maxFileSize;
+    private volatile Set<String> cachedClassNames = Set.of();
+    private volatile long classCacheExpiresAt = 0;
+
+    public BirdAiService(
+            BirdCatalogService birdCatalogService,
+            ObjectMapper objectMapper,
+            AiFeedbackService feedbackService,
+            @Value("${app.ai.enabled:true}") boolean enabled,
+            @Value("${app.ai.base-url:http://127.0.0.1:8001}") String baseUrl,
+            @Value("${app.ai.connect-timeout-ms:2000}") int connectTimeout,
+            @Value("${app.ai.read-timeout-ms:10000}") int readTimeout,
+            @Value("${app.ai.max-file-size:10485760}") long maxFileSize) {
+        this.birdCatalogService = birdCatalogService;
+        this.objectMapper = objectMapper;
+        this.feedbackService = feedbackService;
+        this.enabled = enabled;
+        this.baseUrl = baseUrl.replaceAll("/+$", "");
+        this.maxFileSize = maxFileSize;
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(connectTimeout);
+        factory.setReadTimeout(readTimeout);
+        this.restTemplate = new RestTemplate(factory);
+    }
+
+    public AiIdentifyResponse identify(Integer userId, MultipartFile file) {
+        if (!enabled) {
+            throw new AiServiceException("AI 识别功能未启用");
+        }
+        validate(file);
+        String requestId = UUID.randomUUID().toString();
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.parseMediaType(file.getContentType()));
+            ResponseEntity<Map> response = restTemplate.postForEntity(
+                    baseUrl + "/api/ai/identify",
+                    new HttpEntity<>(file.getBytes(), headers),
+                    Map.class);
+            AiIdentifyResponse result = normalize(requestId, response.getBody());
+            feedbackService.recordRequest(userId, result);
+            log.info("AI identify user={} request={} status={} latencyMs={}",
+                    userId, requestId, result.status(), result.latencyMs());
+            return result;
+        } catch (ResourceAccessException exception) {
+            log.warn("AI sidecar request failed: {}", exception.getMessage());
+            throw new AiServiceException("AI 识别服务暂时不可用，请稍后重试", exception);
+        } catch (HttpStatusCodeException exception) {
+            log.warn("AI sidecar returned {}: {}",
+                    exception.getStatusCode(), exception.getResponseBodyAsString());
+            throw new AiServiceException(readSidecarError(exception), exception);
+        } catch (IOException exception) {
+            throw new IllegalArgumentException("无法读取上传图片");
+        }
+    }
+
+    public Map health() {
+        if (!enabled) {
+            return Map.of("success", true, "enabled", false,
+                    "ready", false, "message", "AI 识别功能未启用");
+        }
+        try {
+            String body = restTemplate.getForObject(baseUrl + "/health", String.class);
+            Map payload = body == null || body.isBlank()
+                    ? Map.of()
+                    : objectMapper.readValue(body, Map.class);
+            return Map.of(
+                    "success", true,
+                    "enabled", true,
+                    "ready", Boolean.TRUE.equals(payload.get("model_ready")),
+                    "sidecarStatus", safeHealthValue(payload.get("status"), "unknown"),
+                    "modelError", safeHealthValue(payload.get("model_error"), ""));
+        } catch (Exception exception) {
+            log.warn("AI health check failed: {}", exception.getMessage());
+            return Map.of(
+                    "success", true,
+                    "enabled", true,
+                    "ready", false,
+                    "sidecarStatus", "offline",
+                    "message", "AI sidecar 无法连接");
+        }
+    }
+
+    public Set<String> modelScientificNames() {
+        long now = System.currentTimeMillis();
+        if (now < classCacheExpiresAt && !cachedClassNames.isEmpty()) {
+            return cachedClassNames;
+        }
+        synchronized (this) {
+            now = System.currentTimeMillis();
+            if (now < classCacheExpiresAt && !cachedClassNames.isEmpty()) {
+                return cachedClassNames;
+            }
+            try {
+                String raw = restTemplate.getForObject(baseUrl + "/api/ai/classes", String.class);
+                Map body = raw == null ? Map.of() : objectMapper.readValue(raw, Map.class);
+                List<Map> classes = listOfMaps(body.get("data"));
+                Set<String> names = new HashSet<>();
+                for (Map item : classes) {
+                    String name = string(
+                            item.getOrDefault("class_name",
+                                    item.getOrDefault("sci", "")), "");
+                    if (!name.isBlank()) {
+                        names.add(name.replace('_', ' '));
+                    }
+                }
+                cachedClassNames = Set.copyOf(names);
+                classCacheExpiresAt = now + 10 * 60 * 1000;
+            } catch (Exception exception) {
+                log.debug("Unable to load AI class names: {}", exception.getMessage());
+                classCacheExpiresAt = now + 30 * 1000;
+            }
+            return cachedClassNames;
+        }
+    }
+
+    private void validate(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("请选择一张鸟类图片");
+        }
+        if (file.getSize() > maxFileSize) {
+            throw new IllegalArgumentException("图片不能超过 10 MB");
+        }
+        String contentType = file.getContentType();
+        if (contentType == null || !Set.of(
+                "image/jpeg", "image/png", "image/webp").contains(contentType)) {
+            throw new IllegalArgumentException("仅支持 JPEG、PNG 或 WebP 图片");
+        }
+    }
+
+    private AiIdentifyResponse normalize(String requestId, Map body) {
+        if (body == null || !Boolean.TRUE.equals(body.get("success"))) {
+            throw new AiServiceException("AI 识别失败，请更换图片后重试");
+        }
+        Map data = map(body.get("data"));
+        Map top1 = map(data.get("top1"));
+        List<Map> rawCandidates = listOfMaps(data.get("candidates"));
+        List<AiBirdCandidate> candidates = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        addCandidate(candidates, seen, top1, String.valueOf(data.getOrDefault("mode", "整图")));
+        for (Map raw : rawCandidates) {
+            addCandidate(candidates, seen, raw, string(raw.get("region"), "整图"));
+            if (candidates.size() >= 3) {
+                break;
+            }
+        }
+        String status = string(data.get("status"), "unknown");
+        String message = switch (status) {
+            case "ok" -> "识别完成，请确认结果";
+            case "multi" -> "照片中可能有多只鸟，请选择目标物种";
+            default -> "暂时无法确定，请尝试鸟体完整、光线充足的照片";
+        };
+        return new AiIdentifyResponse(
+                requestId,
+                status,
+                message,
+                string(data.get("model"), "birds.onnx"),
+                number(data.get("threshold")),
+                (int) number(data.get("latency_ms")),
+                Boolean.TRUE.equals(data.get("is_multi")),
+                candidates);
+    }
+
+    private void addCandidate(
+            List<AiBirdCandidate> candidates,
+            Set<String> seen,
+            Map raw,
+            String region) {
+        String scientificName = string(raw.get("sci"), "");
+        if (scientificName.isBlank() || !seen.add(scientificName)) {
+            return;
+        }
+        BirdItem bird = birdCatalogService.findByScientificName(scientificName);
+        candidates.add(new AiBirdCandidate(
+                bird != null,
+                bird == null ? null : bird.id(),
+                bird == null ? null : bird.slug(),
+                bird == null ? string(raw.get("zh"), scientificName) : bird.commonName(),
+                bird == null ? scientificName.replace('_', ' ')
+                        : bird.scientificName(),
+                bird == null ? string(raw.get("en"), "") : bird.englishName(),
+                bird == null ? string(raw.get("order"), "") : bird.orderName(),
+                bird == null ? string(raw.get("family"), "") : bird.familyName(),
+                number(raw.get("prob")),
+                region,
+                bird));
+    }
+
+    private String readSidecarError(HttpStatusCodeException exception) {
+        String raw = exception.getResponseBodyAsString();
+        if (raw != null && raw.contains("\"message\"")) {
+            int start = raw.indexOf("\"message\"");
+            int colon = raw.indexOf(':', start);
+            int firstQuote = raw.indexOf('"', colon + 1);
+            int secondQuote = raw.indexOf('"', firstQuote + 1);
+            if (firstQuote >= 0 && secondQuote > firstQuote) {
+                return raw.substring(firstQuote + 1, secondQuote);
+            }
+        }
+        return "AI 识别服务返回错误";
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map map(Object value) {
+        return value instanceof Map ? (Map) value : Map.of();
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map> listOfMaps(Object value) {
+        return value instanceof List ? (List<Map>) value : List.of();
+    }
+
+    private String string(Object value, String fallback) {
+        return value == null ? fallback : String.valueOf(value);
+    }
+
+    private double number(Object value) {
+        if (value instanceof Number number) {
+            return number.doubleValue();
+        }
+        try {
+            return value == null ? 0 : Double.parseDouble(String.valueOf(value));
+        } catch (NumberFormatException exception) {
+            return 0;
+        }
+    }
+
+    private String safeHealthValue(Object value, String fallback) {
+        return value == null ? fallback : String.valueOf(value);
+    }
+}

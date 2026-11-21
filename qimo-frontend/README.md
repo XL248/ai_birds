@@ -1,4 +1,4 @@
-npm# 前端工程说明
+npmnpm# 前端工程说明
 
 羽翼守望者（qimo）的**前端**，从原 Spring Boot 工程迁出后重构为 Vue 3 + Vite 应用。
 首页、图鉴交互、登录注册、个人档案、日记和排行榜由 Vue 管理；原有鸟类与保护知识文章作为静态内容页保留。
@@ -16,7 +16,7 @@ qimo-frontend/
 │   ├── api.js                  带 Session Cookie 的 API 客户端
 │   ├── stores/session.js       Pinia 登录态
 │   ├── components/             公用 Vue 组件
-│   ├── pages/                  首页、图鉴、档案、日记、排行榜、RBAC 管理
+│   ├── pages/                  搜索图鉴、我的记录、社区、RBAC 管理
 │   └── style.css               响应式样式
 ├── public/                     Vite 原样复制到站点根目录的静态文件
 │   ├── html/                   旧版鸟类 / 栖息地 / 保护知识文章
@@ -88,11 +88,11 @@ Vue 页面在 `src/api.js` 中统一发起请求，默认走同源 `/api`，开�
 
 ```js
 // 以前（依赖"页面由后端发出"这个前提）
-fetch('/api/social/checkins', { credentials: 'same-origin' })
+fetch('/api/social/observations', { credentials: 'same-origin' })
 
 // 现在
-QIMO_API.get('/api/social/checkins')
-QIMO_API.post('/api/social/checkin', { birdName })
+QIMO_API.get('/api/social/observations')
+QIMO_API.post('/api/social/observation', { speciesId, observedAt, location, quantity, note })
 QIMO_API.del('/api/social/favorite', { birdName })
 QIMO_API.put('/api/user/profile', { nickname, bio })
 QIMO_API.auth.me()
@@ -103,7 +103,45 @@ Vue 页面通过 `src/api.js` 统一处理 JSON、Session Cookie、401 和网络
 RBAC 管理页位于 `/admin/rbac`，路由守卫要求 `admin.rbac.manage` 权限；
 用户菜单也按同一权限点显隐。未登录会进入 `/403` 并保留原目标地址，
 登录或权限生效后自动返回。页面包含角色权限矩阵和用户角色分配，
-实际接口仍由后端再次校验，不能通过直接调用 API 绕过。
+实际接口仍由后端再次校验，不能通过直接调用 API 绕过。管理员还可以创建、
+编辑和删除自定义角色，维护自定义权限点，并将管理权限授予新的角色。
+
+鸟类图鉴采用搜索优先结构：`/birds` 集中提供关键词搜索、目/科、
+栖息地、保护级别和居留类型筛选，物种详情在右侧抽屉内打开。
+搜索和筛选条件全部写入 URL，例如：
+
+```text
+/birds?q=鹭&order=PELECANIFORMES&habitat=WETLAND
+/birds?order=PASSERIFORMES&species=magpie
+```
+
+旧的 `/birds/:slug` 不会进入独立详情页，而是重定向为
+`/birds?species=:slug` 并直接打开对应抽屉。
+
+### 简化后的页面结构
+
+| 地址 | 内容 |
+|---|---|
+| `/birds` | 鸟类搜索、筛选、结果列表和详情抽屉；根路径直接跳转到这里 |
+| `/me` | 个人资料、观察记录、收藏、成就；账号设置默认折叠 |
+| `/community` | 观鸟日记和排行榜两个标签页 |
+| `/admin/rbac` | 角色与权限管理，仅超级管理员可见 |
+
+主导航只保留“鸟类图鉴、我的记录、社区”，登录前只显示一个登录按钮。
+旧地址 `/profile`、`/diary`、`/leaderboard` 分别重定向到上述新页面。
+
+搜索框旁还提供“拍照识别”按钮。上传图片后会调用 `/api/ai/identify`，
+显示最多 3 个 AI 候选；匹配本地物种时可以直接打开现有详情抽屉。
+识别面板只接受 JPEG、PNG、WebP，大小上限为 10 MB。
+
+第一轮扩展还包含：
+
+- `/me` 创建观鸟清单，再跳到搜索页连续添加多个鸟种。
+- 观察记录可以附加 JPEG/PNG 照片。
+- AI 候选可以人工确认或标记结果不正确。
+- `/admin/catalog` 审核物种主图和模型映射。
+
+开发代理同时代理 `/api` 与 `/uploads`，确保上传照片可直接显示。
 
 历史页 API 层还负责：
 

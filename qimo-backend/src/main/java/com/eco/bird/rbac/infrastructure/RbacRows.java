@@ -13,6 +13,8 @@ public final class RbacRows {
         private String name;
         private String description;
         private Boolean builtIn;
+        private Boolean rootRole;
+        private Boolean defaultRole;
     }
 
     @Data
@@ -22,6 +24,7 @@ public final class RbacRows {
         private String name;
         private String module;
         private String description;
+        private Boolean builtIn;
     }
 
     @Data

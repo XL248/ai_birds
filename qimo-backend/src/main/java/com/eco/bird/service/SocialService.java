@@ -15,50 +15,12 @@ import java.util.*;
 @RequiredArgsConstructor
 public class SocialService {
 
-    private final CheckinMapper checkinMapper;
     private final FavoriteMapper favoriteMapper;
     private final CommentMapper commentMapper;
     private final DiaryMapper diaryMapper;
     private final AchievementMapper achievementMapper;
     private final UserMapper userMapper;
-
-    // ========== 打卡 ==========
-    @Transactional
-    public boolean checkin(Integer userId, String birdName) {
-        // 检查是否已打卡
-        QueryWrapper<Checkin> wrapper = new QueryWrapper<>();
-        wrapper.eq("user_id", userId).eq("bird_name", birdName);
-        if (checkinMapper.selectCount(wrapper) > 0) {
-            return true; // 已打卡
-        }
-        Checkin checkin = new Checkin();
-        checkin.setUserId(userId);
-        checkin.setBirdName(birdName);
-        boolean result = checkinMapper.insert(checkin) > 0;
-        if (result) {
-            checkAchievements(userId, birdName);
-        }
-        return result;
-    }
-
-    public int getCheckinCount(Integer userId) {
-        QueryWrapper<Checkin> wrapper = new QueryWrapper<>();
-        wrapper.eq("user_id", userId);
-        Long count = checkinMapper.selectCount(wrapper);
-        return count.intValue();  // 👈 将 Long 转为 int
-    }
-
-    public List<Checkin> getCheckins(Integer userId) {
-        QueryWrapper<Checkin> wrapper = new QueryWrapper<>();
-        wrapper.eq("user_id", userId).orderByDesc("created_at");
-        return checkinMapper.selectList(wrapper);
-    }
-
-    public boolean cancelCheckin(Integer userId, String birdName) {
-        QueryWrapper<Checkin> wrapper = new QueryWrapper<>();
-        wrapper.eq("user_id", userId).eq("bird_name", birdName);
-        return checkinMapper.delete(wrapper) > 0;
-    }
+    private final ObservationService observationService;
 
     // ========== 收藏 ==========
     public boolean favorite(Integer userId, String birdName) {
@@ -86,12 +48,6 @@ public class SocialService {
     }
 
     // ========== 鸟的状态 ==========
-    public boolean isCheckedIn(Integer userId, String birdName) {
-        QueryWrapper<Checkin> wrapper = new QueryWrapper<>();
-        wrapper.eq("user_id", userId).eq("bird_name", birdName);
-        return checkinMapper.selectCount(wrapper) > 0;
-    }
-
     public boolean isFavorited(Integer userId, String birdName) {
         QueryWrapper<Favorite> wrapper = new QueryWrapper<>();
         wrapper.eq("user_id", userId).eq("bird_name", birdName);
@@ -171,7 +127,7 @@ public class SocialService {
 
     // ========== 排行榜 ==========
     /**
-     * 观鸟排行榜：按「打卡种数 → 收藏种数 → 答题最高分」排序，最多返回 100 名。
+     * 观鸟排行榜：按「观察种数 → 收藏种数 → 答题最高分」排序，最多返回 100 名。
      *
      * <p>原先这里是个未实现的桩（直接 {@code return new ArrayList<>()}），注释里写着
      * "简单起见，这里返回空" —— 于是排行榜页面永远是"还没有数据"，而后端的
@@ -185,10 +141,7 @@ public class SocialService {
      * @return 按名次排好的榜单；没有任何用户时返回空列表。
      */
     public List<LeaderboardDTO> getLeaderboard() {
-        Map<Integer, Integer> checkinCounts = new HashMap<>();
-        for (Checkin c : checkinMapper.selectList(null)) {
-            checkinCounts.merge(c.getUserId(), 1, Integer::sum);
-        }
+        Map<Integer, Integer> observationCounts = observationService.speciesCountsByUser();
 
         Map<Integer, Integer> favoriteCounts = new HashMap<>();
         for (Favorite f : favoriteMapper.selectList(null)) {
@@ -201,7 +154,7 @@ public class SocialService {
             dto.setUsername(user.getUsername());
             dto.setNickname(user.getNickname());
             dto.setQuizHighScore(user.getQuizHighScore());
-            dto.setCheckinCount(checkinCounts.getOrDefault(user.getId(), 0));
+            dto.setCheckinCount(observationCounts.getOrDefault(user.getId(), 0));
             dto.setFavCount(favoriteCounts.getOrDefault(user.getId(), 0));
             board.add(dto);
         }
@@ -272,9 +225,7 @@ public class SocialService {
             }
         }
         // 百鸟之王
-        QueryWrapper<Checkin> wrapper = new QueryWrapper<>();
-        wrapper.eq("user_id", userId);
-        Long count = checkinMapper.selectCount(wrapper);
+        int count = observationService.speciesCount(userId);
         if (count >= 10) {
             try {
                 Achievement ach = new Achievement();

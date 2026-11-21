@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   PRIMARY KEY (session_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 3. 打卡记录
+-- 3. 旧版打卡记录（启动时迁移到 bird_observations）
 CREATE TABLE IF NOT EXISTS checkins (
   id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id    INT UNSIGNED NOT NULL,

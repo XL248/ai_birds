@@ -136,20 +136,51 @@ Web 服务已启动。要让启动时自动执行建表脚本，可在启动前�
 | POST | `/api/auth/logout` | — | `session.invalidate()` |
 | GET | `/api/auth/me` | — | `{loggedIn, username?, roles, permissions}` |
 
+### 鸟类搜索 `/api/birds`
+
+图鉴以常见目、科和代表物种为建设范围，默认按代表物种、
+常见程度、目和科排序。所有查询都支持 URL 复现。
+
+| 方法 | 路径 | 参数 | 说明 |
+|---|---|---|---|
+| GET | `/api/birds` | `q` | 中文名、学名、拼音、别名、目或科 |
+| GET | `/api/birds` | `order` | 目编码，例如 `PASSERIFORMES` |
+| GET | `/api/birds` | `family` | 科主键 |
+| GET | `/api/birds` | `habitat` | 栖息地编码，例如 `WETLAND` |
+| GET | `/api/birds` | `protection` | 保护级别 |
+| GET | `/api/birds` | `residency` | 留鸟、候鸟、旅鸟等 |
+| GET | `/api/birds` | `representative` | `true` 时仅返回代表物种 |
+| GET | `/api/birds/{slug}` | — | 物种详情 |
+
+组合示例：
+
+```http
+GET /api/birds?order=PELECANIFORMES&habitat=WETLAND&size=18
+```
+
+响应中的 `facets` 同时返回目、科、栖息地、保护级别和居留类型计数，
+前端据此显示筛选数量，不需要再请求单独的分类树。
+
 ### RBAC 管理 `/api/admin`
 
-所有 `/api/admin/**` 先要求 `ADMIN` 或 `SUPER_ADMIN` 角色；涉及权限配置的接口
-再要求具体权限点。前端入口为 `/admin/rbac`，仅 `admin.rbac.manage` 权限可见。
+所有 `/api/admin/**` 统一要求 `admin.console.access` 权限，不再绑定固定角色名。
+具体接口再校验对应权限点。前端入口为 `/admin/rbac`，仅拥有
+`admin.rbac.manage` 的账号可见。
 
 | 方法 | 路径 | 权限 | 说明 |
 |---|---|---|---|
 | GET | `/api/admin/access` | `admin.console.access` | 校验管理员后台访问能力 |
-| GET | `/api/admin/rbac/overview` | 超级管理员 | 读取角色、权限分组和用户角色 |
-| PUT | `/api/admin/rbac/roles/{roleId}/permissions` | 超级管理员 | 替换角色权限 |
-| PUT | `/api/admin/rbac/users/{userId}/roles` | 超级管理员 | 替换用户角色 |
+| GET | `/api/admin/rbac/overview` | `admin.rbac.manage` | 读取角色、权限分组和用户角色 |
+| POST/PUT/DELETE | `/api/admin/rbac/roles/**` | `admin.rbac.manage` | 维护自定义角色 |
+| POST/PUT/DELETE | `/api/admin/rbac/permissions/**` | `admin.rbac.manage` | 维护权限元数据 |
+| PUT | `/api/admin/rbac/roles/{roleId}/permissions` | `admin.rbac.manage` | 替换角色权限 |
+| PUT | `/api/admin/rbac/users/{userId}/roles` | `admin.rbac.manage` | 替换用户角色 |
 
-内置角色为 `USER`、`ADMIN`、`SUPER_ADMIN`。超级管理员固定拥有全部权限，
-系统禁止移除最后一个超级管理员，普通角色也不能被授予 `admin.rbac.manage`。
+角色表通过 `root_role` 标记根角色，通过 `default_role` 标记注册时的默认角色。
+根角色自动拥有全部权限；权限表通过 `built_in` 保护系统权限代码。
+内置角色和根角色不能删除，自定义角色可在无用户占用时删除。
+系统始终保留至少一个拥有 `admin.rbac.manage` 的用户，但不再限定该用户必须使用
+`SUPER_ADMIN` 角色，因此可以创建新的安全管理员角色。
 
 ### 用户 `/api/user`
 
@@ -163,10 +194,13 @@ Web 服务已启动。要让启动时自动执行建表脚本，可在启动前�
 
 | 方法 | 路径 | 请求体 / 参数 | 说明 |
 |---|---|---|---|
-| POST | 🔒 `/api/social/checkin` | `{birdName}` | 打卡，返回 `total` |
-| DELETE | 🔒 `/api/social/checkin` | `{birdName}` | 取消打卡 |
-| GET | 🔒 `/api/social/checkins` | — | `{birds:[...], total}` |
-| GET | `/api/social/bird-status?birdName=` | — | `{checkedIn, favorited}`，未登录两个都是 false |
+| POST | 🔒 `/api/social/observation` | `{sessionId?, speciesId, observedAt, location, quantity, note, photoUrl?}` | 新增观察；同一鸟种可多次记录 |
+| POST | 🔒 `/api/social/session` | `{startedAt, location, weather, notes}` | 新建一次观鸟清单 |
+| GET | 🔒 `/api/social/sessions` | — | 我的观鸟清单及鸟种/观察次数 |
+| GET | 🔒 `/api/social/observations` | — | `{observations:[...], total, speciesCount}` |
+| DELETE | 🔒 `/api/social/observation/{id}` | — | 删除本人的一条观察记录 |
+| GET | `/api/social/bird-status?speciesId=&birdName=` | — | `{observed, observationCount, favorited}` |
+| POST/DELETE/GET | `/api/social/checkin(s)` | 兼容接口 | 保留给旧静态页，内部改用观察记录 |
 | POST | 🔒 `/api/social/favorite` | `{birdName}` | 收藏 |
 | DELETE | 🔒 `/api/social/favorite` | `{birdName}` | 取消收藏 |
 | GET | 🔒 `/api/social/favorites` | — | `{birds:[...]}` |
@@ -175,10 +209,10 @@ Web 服务已启动。要让启动时自动执行建表脚本，可在启动前�
 | POST | 🔒 `/api/social/diary` | `{title, content, location, birdName}` | 标题必填 ≤128 |
 | GET | `/api/social/diaries?page=1` | — | 每页 10 条，返回 `totalPages` |
 | GET | `/api/social/diary/{id}` | — | 单篇 |
-| GET | `/api/social/leaderboard` | — | 排行榜，按「打卡种数 → 收藏种数 → 答题最高分」降序，最多 100 名 |
+| GET | `/api/social/leaderboard` | — | 排行榜，按「观察鸟种数 → 收藏数 → 答题最高分」降序，最多 100 名 |
 | GET | `/api/social/achievements` | — | 徽章；未登录返回空数组而不是 401 |
 
-> 注意 `DELETE` 请求也带 JSON body（打卡/收藏取消）。这是原设计，前端 `QIMO_API.del(path, body)`
+> 注意取消收藏的 `DELETE` 请求也带 JSON body。这是原设计，前端 `QIMO_API.del(path, body)`
 > 已经配合好了；用 `curl` 手测时记得加 `-X DELETE -H "Content-Type: application/json" -d '{...}'`。
 
 ### 对外 JSON 的字段名约定
@@ -230,6 +264,62 @@ ALTER TABLE comments
 ```
 
 （外键名以 `SHOW CREATE TABLE comments` 的实际输出为准。）
+
+---
+
+## 4.8 AI 鸟类识别
+
+AI 模型作为独立 Python sidecar 运行，Spring Boot 只提供鉴权、校验和统一 API。
+当前默认端口为 `8001`，因为本机 `8000` 可能被其他软件占用。
+
+启动 sidecar：
+
+```powershell
+.\scripts\start-ai.ps1 `
+  -AiRoot "C:\Users\Fang_Tang\Downloads\AI\AI" `
+  -Python "C:\path\to\python.exe"
+```
+
+Python 推理环境至少需要：
+
+```powershell
+pip install onnxruntime numpy Pillow
+```
+
+Spring Boot 配置：
+
+```properties
+app.ai.enabled=true
+app.ai.base-url=http://127.0.0.1:8001
+app.ai.connect-timeout-ms=2000
+app.ai.read-timeout-ms=10000
+app.ai.max-file-size=10485760
+```
+
+接口：
+
+| 方法 | 路径 | 权限 | 说明 |
+|---|---|---|---|
+| POST | `/api/ai/identify` | `ai.identify` | multipart 字段 `file`，最多 10 MB |
+| GET | `/api/ai/status` | `admin.console.access` | 管理员检查 sidecar 和模型状态 |
+| POST | `/api/ai/feedback` | `ai.identify` | 保存用户对 AI 候选的人工确认 |
+
+### 媒体与数据审核
+
+| 方法 | 路径 | 权限 | 说明 |
+|---|---|---|---|
+| POST | `/api/media/observation` | `social.checkin` | 上传观察照片，返回 `/uploads/...` |
+| GET | `/api/admin/catalog/species` | `bird.catalog.manage` | 审核物种主图和 AI 模型映射 |
+| POST | `/api/admin/catalog/species/{id}/image` | `bird.catalog.manage` | 替换物种主图 |
+
+上传图片会重新编码为 JPEG，以移除 EXIF 元数据。默认保存到
+`qimo-backend/uploads/`，可通过 `APP_UPLOAD_DIR` 修改。
+
+识别结果最多返回 3 个候选，并按学名匹配本地 `bird_species`。
+匹配成功时携带完整 `BirdItem`，前端可以直接打开现有详情抽屉；
+未匹配时只展示模型候选，不写入观察记录或收藏。
+
+AI sidecar 仅监听 `127.0.0.1`，不向公网暴露；原始图片不落库。
 
 ---
 
@@ -288,6 +378,10 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_cookie_path / /;
     }
+
+    location /uploads/ {
+        proxy_pass http://127.0.0.1:8080;
+    }
 }
 ```
 
@@ -313,7 +407,13 @@ mvn -DskipTests package
 `init.sql` 建业务表：`users`、`sessions`、`checkins`、`favorites`、`comments`、
 `diary`、`achievements`（以及一个应用账号 `bird_app`）。应用启动时还会根据
 `rbac.sql` 幂等创建 `sys_role`、`sys_permission`、`sys_user_role`、
-`sys_role_permission` 四张 RBAC 表。
+`sys_role_permission` 四张 RBAC 表，并根据 `bird_catalog.sql` 创建
+`bird_order`、`bird_family`、`bird_species`、`bird_habitat` 和
+`bird_species_habitat`，以及可重复记录日期、地点、数量和备注的
+`bird_observations`。观鸟清单使用 `birding_sessions`，AI 请求与人工
+确认使用 `ai_identification_request` / `ai_identification_feedback`。
+当前种子数据覆盖 16 个常见目、34 个常见科和
+87 个代表物种。
 
 默认不会在应用启动时执行建表脚本，避免数据库认证失败或暂时不可用时让整个 API 进程退出。
 需要自动执行时设置 `DB_INIT_MODE=always`。相关配置为：

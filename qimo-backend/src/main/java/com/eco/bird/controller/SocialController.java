@@ -2,8 +2,11 @@ package com.eco.bird.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.eco.bird.dto.DiaryListDTO;
+import com.eco.bird.dto.ObservationDTO;
+import com.eco.bird.dto.ObservationSessionDTO;
 import com.eco.bird.entity.Diary;
 import com.eco.bird.entity.Favorite;
+import com.eco.bird.service.ObservationService;
 import com.eco.bird.service.SocialService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +15,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.List;
 
@@ -21,12 +25,119 @@ import java.util.List;
 public class SocialController {
 
     private final SocialService socialService;
+    private final ObservationService observationService;
 
     private Integer getUserId(HttpSession session) {
         return (Integer) session.getAttribute("userId");
     }
 
-    // ========== 打卡 ==========
+    // ========== 观察记录 ==========
+    @PostMapping("/observation")
+    @PreAuthorize("hasAuthority('social.checkin')")
+    public ResponseEntity<Map<String, Object>> addObservation(
+            @RequestBody Map<String, Object> body,
+            HttpSession session) {
+        Integer userId = getUserId(session);
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
+        }
+        try {
+            ObservationDTO observation = observationService.create(
+                    userId,
+                    longValue(body.get("sessionId")),
+                    integerValue(body.get("speciesId")),
+                    stringValue(body.get("birdName")),
+                    stringValue(body.get("observedAt")),
+                    stringValue(body.get("location")),
+                    integerValue(body.get("quantity")),
+                    stringValue(body.get("note")),
+                    stringValue(body.get("photoUrl")));
+            socialService.checkAchievements(userId, observation.getBirdName());
+            Map<String, Object> observationStatus = observationService.status(
+                    userId, observation.getSpeciesId(), observation.getBirdName());
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "观察记录已保存",
+                    "observation", observation,
+                    "observationCount", observationStatus.get("observationCount"),
+                    "speciesCount", observationService.speciesCount(userId)));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", exception.getMessage()));
+        }
+    }
+
+    @PostMapping("/session")
+    @PreAuthorize("hasAuthority('social.checkin')")
+    public ResponseEntity<Map<String, Object>> createSession(
+            @RequestBody Map<String, Object> body,
+            HttpSession session) {
+        Integer userId = getUserId(session);
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
+        }
+        try {
+            ObservationSessionDTO created = observationService.createSession(
+                    userId,
+                    stringValue(body.get("startedAt")),
+                    stringValue(body.get("location")),
+                    stringValue(body.get("weather")),
+                    stringValue(body.get("notes")));
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "message", "观鸟清单已创建",
+                    "session", created));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", exception.getMessage()));
+        }
+    }
+
+    @GetMapping("/sessions")
+    @PreAuthorize("hasAuthority('social.checkin.read')")
+    public ResponseEntity<Map<String, Object>> sessions(HttpSession session) {
+        Integer userId = getUserId(session);
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
+        }
+        List<ObservationSessionDTO> sessions = observationService.listSessions(userId);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "sessions", sessions,
+                "total", sessions.size()));
+    }
+
+    @GetMapping("/observations")
+    @PreAuthorize("hasAuthority('social.checkin.read')")
+    public ResponseEntity<Map<String, Object>> observations(HttpSession session) {
+        Integer userId = getUserId(session);
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
+        }
+        List<ObservationDTO> observations = observationService.list(userId);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "observations", observations,
+                "total", observations.size(),
+                "speciesCount", observationService.speciesCount(userId)));
+    }
+
+    @DeleteMapping("/observation/{id}")
+    @PreAuthorize("hasAuthority('social.checkin')")
+    public ResponseEntity<Map<String, Object>> deleteObservation(
+            @PathVariable Long id,
+            HttpSession session) {
+        Integer userId = getUserId(session);
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
+        }
+        boolean deleted = observationService.delete(userId, id);
+        return ResponseEntity.ok(Map.of(
+                "success", deleted,
+                "message", deleted ? "观察记录已删除" : "观察记录不存在"));
+    }
+
+    // Legacy checkin endpoints retained for old static pages.
     @PostMapping("/checkin")
     @PreAuthorize("hasAuthority('social.checkin')")
     public ResponseEntity<Map<String, Object>> checkin(@RequestBody Map<String, String> body, HttpSession session) {
@@ -38,9 +149,12 @@ public class SocialController {
         if (birdName == null || birdName.trim().isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "缺少鸟名"));
         }
-        boolean success = socialService.checkin(userId, birdName.trim());
-        int total = socialService.getCheckinCount(userId);
-        return ResponseEntity.ok(Map.of("success", true, "message", "打卡成功！", "total", total));
+        ObservationDTO observation = observationService.create(
+                userId, null, null, birdName.trim(), null, null, 1, "", "");
+        socialService.checkAchievements(userId, observation.getBirdName());
+        int total = observationService.speciesCount(userId);
+        return ResponseEntity.ok(Map.of(
+                "success", true, "message", "观察记录已保存", "total", total));
     }
 
     @DeleteMapping("/checkin")
@@ -51,9 +165,9 @@ public class SocialController {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
         String birdName = body.get("birdName");
-        socialService.cancelCheckin(userId, birdName);
-        int total = socialService.getCheckinCount(userId);
-        return ResponseEntity.ok(Map.of("success", true, "message", "已取消打卡", "total", total));
+        observationService.deleteSpeciesObservations(userId, null, birdName);
+        int total = observationService.speciesCount(userId);
+        return ResponseEntity.ok(Map.of("success", true, "message", "观察记录已删除", "total", total));
     }
 
     @GetMapping("/checkins")
@@ -63,23 +177,33 @@ public class SocialController {
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
+        List<ObservationDTO> observations = observationService.list(userId);
         return ResponseEntity.ok(Map.of(
                 "success", true,
-                "birds", socialService.getCheckins(userId),
-                "total", socialService.getCheckinCount(userId)
-        ));
+                "birds", observations,
+                "observations", observations,
+                "total", observations.size(),
+                "speciesCount", observationService.speciesCount(userId)));
     }
 
     @GetMapping("/bird-status")
-    public ResponseEntity<Map<String, Object>> birdStatus(@RequestParam String birdName, HttpSession session) {
+    public ResponseEntity<Map<String, Object>> birdStatus(
+            @RequestParam(required = false) Integer speciesId,
+            @RequestParam(required = false) String birdName,
+            HttpSession session) {
         Integer userId = getUserId(session);
+        Map<String, Object> observationStatus =
+                observationService.status(userId, speciesId, birdName);
         if (userId == null) {
-            return ResponseEntity.ok(Map.of("checkedIn", false, "favorited", false));
+            Map<String, Object> anonymous = new LinkedHashMap<>(observationStatus);
+            anonymous.put("checkedIn", false);
+            anonymous.put("favorited", false);
+            return ResponseEntity.ok(anonymous);
         }
-        return ResponseEntity.ok(Map.of(
-                "checkedIn", socialService.isCheckedIn(userId, birdName),
-                "favorited", socialService.isFavorited(userId, birdName)
-        ));
+        Map<String, Object> result = new LinkedHashMap<>(observationStatus);
+        result.put("checkedIn", observationStatus.get("observed"));
+        result.put("favorited", socialService.isFavorited(userId, birdName));
+        return ResponseEntity.ok(result);
     }
 
     // ========== 收藏 ==========
@@ -201,5 +325,31 @@ public class SocialController {
         }
         List<Map<String, Object>> badges = socialService.getAchievements(userId);
         return ResponseEntity.ok(Map.of("success", true, "badges", badges));
+    }
+
+    private Integer integerValue(Object value) {
+        if (value == null || String.valueOf(value).isBlank()) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(String.valueOf(value));
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException("观察记录数值格式不正确");
+        }
+    }
+
+    private Long longValue(Object value) {
+        if (value == null || String.valueOf(value).isBlank()) {
+            return null;
+        }
+        try {
+            return Long.valueOf(String.valueOf(value));
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException("观察记录编号格式不正确");
+        }
+    }
+
+    private String stringValue(Object value) {
+        return value == null ? null : String.valueOf(value);
     }
 }

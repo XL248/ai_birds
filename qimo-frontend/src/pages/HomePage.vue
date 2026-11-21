@@ -1,5 +1,6 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useSessionStore } from '../stores/session.js'
 
 const session = useSessionStore()
@@ -29,10 +30,10 @@ const gallery = [
   { name: '红隼', image: 'rj_sun.jpg', alt: '红隼' }
 ]
 const birdDiversity = [
-  ['fa-tree', '森林鸟类', 'html/Bird-Atlas/Bird-Diversity/forest-birds.html'],
-  ['fa-water', '湿地水鸟', 'html/Bird-Atlas/Bird-Diversity/wetland-birds.html'],
-  ['fa-mountain', '猛禽与高山鸟', 'html/Bird-Atlas/Bird-Diversity/raptor-alpine-birds.html'],
-  ['fa-city', '城市适应物种', 'html/Bird-Atlas/Bird-Diversity/urban-birds.html']
+  ['fa-tree', '雀形目', '/birds?order=PASSERIFORMES'],
+  ['fa-water', '雁形目', '/birds?order=ANSERIFORMES'],
+  ['fa-mountain', '鹰形目', '/birds?order=ACCIPITRIFORMES'],
+  ['fa-city', '鸽形目', '/birds?order=COLUMBIFORMES']
 ]
 const ecologicalValues = [
   ['fa-seedling', '传粉', 'html/Bird-Atlas/Ecological-Value/eco-pollination.html'],
@@ -136,13 +137,13 @@ onBeforeUnmount(() => {
         <div class="game-info">
           <div class="info-card">
             <h3><i class="fas fa-feather"></i> 鸟类多样性</h3>
-            <ul class="feature-list"><li v-for="[icon, label, href] in birdDiversity" :key="href"><i class="fas" :class="icon"></i><a :href="href" style="color: inherit; text-decoration: none">{{ label }}</a></li></ul>
+            <ul class="feature-list"><li v-for="[icon, label, href] in birdDiversity" :key="href"><i class="fas" :class="icon"></i><RouterLink :to="href" style="color: inherit; text-decoration: none">{{ label }}</RouterLink></li></ul>
           </div>
           <div class="info-card">
             <h3><i class="fas fa-leaf"></i> 生态价值</h3>
             <ul class="feature-list"><li v-for="[icon, label, href] in ecologicalValues" :key="href"><i class="fas" :class="icon"></i><a :href="href" style="color: inherit; text-decoration: none">{{ label }}</a></li></ul>
           </div>
-          <div class="btn-placeholder"><i class="fas fa-binoculars"></i> <a href="https://www.birdnet.cn/index.php?mobile=no">了解更多鸟类</a></div>
+          <div class="btn-placeholder"><i class="fas fa-binoculars"></i> <RouterLink to="/birds">搜索更多鸟类</RouterLink></div>
         </div>
       </div>
     </div>

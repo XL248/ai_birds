@@ -49,7 +49,7 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
                     log.info("Bootstrap administrator '{}' created", username);
                 }
             }
-            rbacService.ensureSuperAdmin();
+            rbacService.ensureRootRoleAssigned();
         } catch (Exception exception) {
             log.warn("Bootstrap administrator initialization skipped: {}",
                     exception.getMessage());

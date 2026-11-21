@@ -8,6 +8,8 @@ public record RbacRoleResponse(
         String name,
         String description,
         boolean builtIn,
+        boolean rootRole,
+        boolean defaultRole,
         int userCount,
         List<Integer> permissionIds) {
 }

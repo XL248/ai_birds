@@ -127,7 +127,7 @@ function serveStatic(req, res) {
   if (existsSync(filePath) && statSync(filePath).isDirectory()) {
     filePath = join(filePath, 'index.html')
   }
-  if (!existsSync(filePath) && /^\/(?:birds(?:\/[^/]+)?|diary|leaderboard|profile|403|admin(?:\/.+)?)$/.test(urlPath)) {
+  if (!existsSync(filePath) && /^\/(?:birds(?:\/[^/]+)?|me|community|diary|leaderboard|profile|403|admin(?:\/.+)?)$/.test(urlPath)) {
     filePath = join(STATIC_ROOT, 'index.html')
   }
   if (!existsSync(filePath) || statSync(filePath).isDirectory()) {
@@ -150,7 +150,10 @@ function serveStatic(req, res) {
 }
 
 const server = createServer((req, res) => {
-  if (proxyEnabled && (req.url ?? '').startsWith(proxyPrefix + '/')) {
+  const requestUrl = req.url ?? ''
+  const shouldProxy = proxyEnabled
+    && (requestUrl.startsWith(proxyPrefix + '/') || requestUrl.startsWith('/uploads/'))
+  if (shouldProxy) {
     proxy(req, res)
     return
   }

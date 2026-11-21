@@ -1,11 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomePage from './pages/HomePage.vue'
 import BirdCatalogPage from './pages/BirdCatalogPage.vue'
-import BirdDetailPage from './pages/BirdDetailPage.vue'
-import DiaryPage from './pages/DiaryPage.vue'
-import LeaderboardPage from './pages/LeaderboardPage.vue'
+import CommunityPage from './pages/CommunityPage.vue'
 import ProfilePage from './pages/ProfilePage.vue'
 import AdminRbacPage from './pages/AdminRbacPage.vue'
+import AdminCatalogPage from './pages/AdminCatalogPage.vue'
 import ForbiddenPage from './pages/ForbiddenPage.vue'
 import { useSessionStore } from './stores/session.js'
 
@@ -15,19 +13,29 @@ const router = createRouter({
     return { top: 0 }
   },
   routes: [
-    { path: '/', component: HomePage },
+    { path: '/', redirect: '/birds' },
     { path: '/birds', component: BirdCatalogPage },
-    { path: '/birds/:slug', component: BirdDetailPage },
-    { path: '/diary', component: DiaryPage },
-    { path: '/leaderboard', component: LeaderboardPage },
-    { path: '/profile', component: ProfilePage },
+    {
+      path: '/birds/:slug',
+      redirect: (to) => ({ path: '/birds', query: { species: to.params.slug } })
+    },
+    { path: '/me', component: ProfilePage, meta: { requiresAuth: true } },
+    { path: '/community', component: CommunityPage },
+    { path: '/diary', redirect: '/community?tab=diary' },
+    { path: '/leaderboard', redirect: '/community?tab=leaderboard' },
+    { path: '/profile', redirect: '/me' },
     {
       path: '/admin/rbac',
       component: AdminRbacPage,
       meta: { requiresAuth: true, permission: 'admin.rbac.manage' }
     },
+    {
+      path: '/admin/catalog',
+      component: AdminCatalogPage,
+      meta: { requiresAuth: true, permission: 'bird.catalog.manage' }
+    },
     { path: '/403', component: ForbiddenPage },
-    { path: '/:pathMatch(.*)*', redirect: '/' }
+    { path: '/:pathMatch(.*)*', redirect: '/birds' }
   ]
 })
 

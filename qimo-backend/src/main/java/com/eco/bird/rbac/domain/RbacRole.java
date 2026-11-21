@@ -5,5 +5,7 @@ public record RbacRole(
         String code,
         String name,
         String description,
-        boolean builtIn) {
+        boolean builtIn,
+        boolean rootRole,
+        boolean defaultRole) {
 }

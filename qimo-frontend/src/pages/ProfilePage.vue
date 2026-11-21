@@ -1,24 +1,38 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { ArrowRight, Award, Bird, CalendarDays, Heart, LoaderCircle, LockKeyhole, NotebookPen, RefreshCw, Save, UserRound } from 'lucide-vue-next'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import EmptyState from '../components/EmptyState.vue'
 import { api } from '../api.js'
 import { useSessionStore } from '../stores/session.js'
 
 const session = useSessionStore()
+const router = useRouter()
 const loading = ref(true)
 const saving = ref(false)
 const changingPassword = ref(false)
 const error = ref('')
 const success = ref('')
-const activeTab = ref('checkins')
+const activeTab = ref('observations')
 const profile = ref({ username: '', nickname: '', bio: '', createdAt: '' })
-const checkins = ref([])
+const observations = ref([])
+const observationSpeciesCount = ref(0)
+const observationSessions = ref([])
+const showSessionForm = ref(false)
+const sessionSaving = ref(false)
+const sessionError = ref('')
+const sessionForm = ref({
+  startedAt: todayValue(),
+  location: '',
+  weather: '',
+  notes: ''
+})
 const favorites = ref([])
 const achievements = ref([])
 const passwordForm = ref({ oldPassword: '', newPassword: '', confirm: '' })
-const activeRecords = computed(() => activeTab.value === 'checkins' ? checkins.value : activeTab.value === 'favorites' ? favorites.value : achievements.value)
+const activeRecords = computed(() => activeTab.value === 'observations'
+  ? observations.value
+  : activeTab.value === 'favorites' ? favorites.value : achievements.value)
 
 function value(item, camel, snake) {
   return item?.[camel] ?? item?.[snake] ?? ''
@@ -32,9 +46,10 @@ async function loadProfile() {
   loading.value = true
   error.value = ''
   try {
-    const [profileResult, checkinResult, favoriteResult, achievementResult] = await Promise.all([
+    const [profileResult, observationResult, sessionResult, favoriteResult, achievementResult] = await Promise.all([
       api.get('/api/user/profile'),
-      api.get('/api/social/checkins'),
+      api.get('/api/social/observations'),
+      api.get('/api/social/sessions'),
       api.get('/api/social/favorites'),
       api.get('/api/social/achievements')
     ])
@@ -45,7 +60,9 @@ async function loadProfile() {
       bio: value(data, 'bio', 'bio') || '',
       createdAt: value(data, 'createdAt', 'created_at')
     }
-    checkins.value = checkinResult.birds || []
+    observations.value = observationResult.observations || []
+    observationSpeciesCount.value = Number(observationResult.speciesCount) || 0
+    observationSessions.value = sessionResult.sessions || []
     favorites.value = favoriteResult.birds || []
     achievements.value = achievementResult.badges || []
   } catch (loadError) {
@@ -53,6 +70,33 @@ async function loadProfile() {
   } finally {
     loading.value = false
   }
+}
+
+async function createObservationSession() {
+  sessionSaving.value = true
+  sessionError.value = ''
+  try {
+    const result = await api.post('/api/social/session', sessionForm.value)
+    const id = result.session?.id
+    sessionForm.value = {
+      startedAt: todayValue(),
+      location: '',
+      weather: '',
+      notes: ''
+    }
+    showSessionForm.value = false
+    if (id) router.push({ path: '/birds', query: { session: id } })
+  } catch (error) {
+    sessionError.value = error.message || '观鸟清单创建失败。'
+  } finally {
+    sessionSaving.value = false
+  }
+}
+
+function todayValue() {
+  const now = new Date()
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset())
+  return now.toISOString().slice(0, 10)
 }
 
 onMounted(async () => {
@@ -98,7 +142,7 @@ async function changePassword() {
   <section class="page-banner profile-banner"><div class="page-width banner-content"><p class="eyebrow">YOUR FIELD PROFILE</p><h1>我的观鸟档案</h1><p>查看个人资料、观察记录与已收藏的鸟类。</p></div></section>
   <section class="page-width content-section profile-page">
     <div v-if="!session.ready || loading" class="loading-state"><LoaderCircle class="spin" :size="21" /> 正在载入档案…</div>
-    <div v-else-if="!session.user" class="sign-in-panel"><span class="profile-icon"><UserRound :size="23" /></span><p class="eyebrow">PERSONAL FIELD NOTES</p><h2>登录后查看你的观鸟档案</h2><p>你的打卡、收藏和成就会汇总在这里。</p><button class="button button-primary" type="button" @click="session.openAuth('login')">登录账号</button></div>
+    <div v-else-if="!session.user" class="sign-in-panel"><span class="profile-icon"><UserRound :size="23" /></span><p class="eyebrow">PERSONAL FIELD NOTES</p><h2>登录后查看你的观鸟档案</h2><p>你的观察记录、收藏和成就会汇总在这里。</p><button class="button button-primary" type="button" @click="session.openAuth('login')">登录账号</button></div>
     <template v-else>
       <p v-if="error" class="form-message is-error" role="alert">{{ error }}</p>
       <p v-if="success" class="inline-notice" role="status">{{ success }}</p>
@@ -112,7 +156,7 @@ async function changePassword() {
           <div v-if="profile.createdAt" class="profile-since"><CalendarDays :size="15" /> 加入于 {{ new Date(profile.createdAt).toLocaleDateString('zh-CN') }}</div>
         </section>
         <section class="profile-stats" aria-label="观察统计">
-          <div><span><Bird :size="17" /> 已打卡</span><strong>{{ checkins.length }}</strong><small>种鸟类</small></div>
+          <div><span><Bird :size="17" /> 已观察</span><strong>{{ observationSpeciesCount }}</strong><small>种鸟类</small></div>
           <div><span><Heart :size="17" /> 已收藏</span><strong>{{ favorites.length }}</strong><small>个物种</small></div>
           <div><span><Award :size="17" /> 已获得</span><strong>{{ achievements.length }}</strong><small>枚徽章</small></div>
         </section>
@@ -121,36 +165,71 @@ async function changePassword() {
       <div class="profile-columns">
         <section class="profile-records">
           <div class="profile-tabs" role="tablist" aria-label="档案记录">
-            <button type="button" role="tab" :aria-selected="activeTab === 'checkins'" :class="{ selected: activeTab === 'checkins' }" @click="activeTab = 'checkins'"><Bird :size="16" /> 打卡</button>
+            <button type="button" role="tab" :aria-selected="activeTab === 'observations'" :class="{ selected: activeTab === 'observations' }" @click="activeTab = 'observations'"><Bird :size="16" /> 观察记录</button>
             <button type="button" role="tab" :aria-selected="activeTab === 'favorites'" :class="{ selected: activeTab === 'favorites' }" @click="activeTab = 'favorites'"><Heart :size="16" /> 收藏</button>
             <button type="button" role="tab" :aria-selected="activeTab === 'achievements'" :class="{ selected: activeTab === 'achievements' }" @click="activeTab = 'achievements'"><Award :size="16" /> 成就</button>
           </div>
+          <div v-if="activeTab === 'observations'" class="session-toolbar">
+            <div><strong>观鸟清单</strong><small>一次出行可连续记录多个鸟种</small></div>
+            <button class="button button-small button-primary" type="button" @click="showSessionForm = !showSessionForm"><NotebookPen :size="14" />开始观鸟清单</button>
+          </div>
+          <form v-if="activeTab === 'observations' && showSessionForm" class="session-form" @submit.prevent="createObservationSession">
+            <div class="form-grid">
+              <label>日期<input v-model="sessionForm.startedAt" type="date" :max="todayValue()" required /></label>
+              <label>地点<input v-model="sessionForm.location" maxlength="128" placeholder="湿地公园或观察路线" /></label>
+              <label>天气<input v-model="sessionForm.weather" maxlength="64" placeholder="晴、多云、雨后……" /></label>
+            </div>
+            <label>备注<input v-model="sessionForm.notes" maxlength="500" placeholder="同行者、路线或观察目标" /></label>
+            <p v-if="sessionError" class="form-message is-error">{{ sessionError }}</p>
+            <div class="form-footer"><button class="button button-outline" type="button" @click="showSessionForm = false">取消</button><button class="button button-primary" type="submit" :disabled="sessionSaving"><LoaderCircle v-if="sessionSaving" class="spin" :size="15" /><Save v-else :size="15" />创建并开始</button></div>
+          </form>
+          <div v-if="activeTab === 'observations' && observationSessions.length" class="session-list">
+            <article v-for="item in observationSessions.slice(0, 3)" :key="item.id" class="session-row">
+              <span class="record-mark"><NotebookPen :size="16" /></span>
+              <div><strong>{{ item.location || '未填写地点' }}</strong><small>{{ new Date(item.startedAt).toLocaleDateString('zh-CN') }} · {{ item.speciesCount }} 种 / {{ item.observationCount }} 次</small></div>
+              <RouterLink :to="{ path: '/birds', query: { session: item.id } }">添加鸟种 <ArrowRight :size="14" /></RouterLink>
+            </article>
+          </div>
           <div class="profile-record-list">
-            <EmptyState v-if="!activeRecords.length" :title="activeTab === 'checkins' ? '还没有打卡记录' : activeTab === 'favorites' ? '还没有收藏物种' : '还没有获得徽章'" detail="浏览鸟类图鉴，开始积累你的观察档案。" />
+            <EmptyState v-if="!activeRecords.length" :title="activeTab === 'observations' ? '还没有观察记录' : activeTab === 'favorites' ? '还没有收藏物种' : '还没有获得徽章'" detail="浏览鸟类图鉴，开始积累你的观察档案。" />
             <div v-for="item in activeRecords" :key="item.id || item.name || item.bird_name" class="profile-record">
-              <span class="record-mark"><Bird v-if="activeTab !== 'achievements'" :size="17" /><Award v-else :size="17" /></span>
-              <div><strong>{{ activeTab === 'achievements' ? item.name : value(item, 'birdName', 'bird_name') }}</strong><small v-if="activeTab === 'achievements'">{{ value(item, 'earnedAt', 'earned_at') ? new Date(value(item, 'earnedAt', 'earned_at')).toLocaleDateString('zh-CN') : '已达成' }}</small><small v-else>{{ value(item, 'createdAt', 'created_at') ? new Date(value(item, 'createdAt', 'created_at')).toLocaleDateString('zh-CN') : '观察记录' }}</small></div>
+              <span
+                class="record-mark"
+                :class="{ 'has-photo': activeTab === 'observations' && item.photoUrl }"
+                :style="activeTab === 'observations' && item.photoUrl ? { backgroundImage: `url('${item.photoUrl}')` } : {}"
+              ><Bird v-if="activeTab !== 'achievements' && !item.photoUrl" :size="17" /><Award v-if="activeTab === 'achievements'" :size="17" /></span>
+              <div>
+                <strong>{{ activeTab === 'achievements' ? item.name : value(item, 'birdName', 'bird_name') }}</strong>
+                <small v-if="activeTab === 'achievements'">{{ value(item, 'earnedAt', 'earned_at') ? new Date(value(item, 'earnedAt', 'earned_at')).toLocaleDateString('zh-CN') : '已达成' }}</small>
+                <small v-else-if="activeTab === 'observations'">{{ value(item, 'observedAt', 'observed_at') ? new Date(value(item, 'observedAt', 'observed_at')).toLocaleDateString('zh-CN') : '观察日期' }}<template v-if="value(item, 'location', 'location')"> · {{ value(item, 'location', 'location') }}</template><template v-if="item.quantity > 1"> · {{ item.quantity }} 只</template></small>
+                <small v-else>{{ value(item, 'createdAt', 'created_at') ? new Date(value(item, 'createdAt', 'created_at')).toLocaleDateString('zh-CN') : '收藏记录' }}</small>
+              </div>
             </div>
           </div>
         </section>
 
         <aside class="profile-edit-column">
-          <form class="settings-section" @submit.prevent="saveProfile">
-            <div class="settings-title"><UserRound :size="18" /><div><h2>个人资料</h2><p>更新你的公开昵称与简介</p></div></div>
-            <label>昵称<input v-model="profile.nickname" maxlength="32" placeholder="输入昵称" /></label>
-            <label>简介<textarea v-model="profile.bio" maxlength="500" rows="3" placeholder="分享你关注的自然主题"></textarea></label>
-            <button class="button button-primary" type="submit" :disabled="saving"><LoaderCircle v-if="saving" class="spin" :size="16" /><Save v-else :size="16" /> 保存资料</button>
-          </form>
-          <form class="settings-section password-section" @submit.prevent="changePassword">
-            <div class="settings-title"><LockKeyhole :size="18" /><div><h2>修改密码</h2><p>定期更新密码以保护账号</p></div></div>
-            <label>当前密码<input v-model="passwordForm.oldPassword" type="password" autocomplete="current-password" required /></label>
-            <label>新密码<input v-model="passwordForm.newPassword" type="password" autocomplete="new-password" minlength="6" required /></label>
-            <label>确认新密码<input v-model="passwordForm.confirm" type="password" autocomplete="new-password" minlength="6" required /></label>
-            <button class="button button-outline" type="submit" :disabled="changingPassword"><LoaderCircle v-if="changingPassword" class="spin" :size="16" /><RefreshCw v-else :size="16" /> 更新密码</button>
-          </form>
+          <details class="profile-settings-disclosure">
+            <summary><UserRound :size="17" /> 账号与资料设置</summary>
+            <div class="profile-settings-body">
+              <form class="settings-section" @submit.prevent="saveProfile">
+                <div class="settings-title"><UserRound :size="18" /><div><h2>个人资料</h2><p>更新你的公开昵称与简介</p></div></div>
+                <label>昵称<input v-model="profile.nickname" maxlength="32" placeholder="输入昵称" /></label>
+                <label>简介<textarea v-model="profile.bio" maxlength="500" rows="3" placeholder="分享你关注的自然主题"></textarea></label>
+                <button class="button button-primary" type="submit" :disabled="saving"><LoaderCircle v-if="saving" class="spin" :size="16" /><Save v-else :size="16" /> 保存资料</button>
+              </form>
+              <form class="settings-section password-section" @submit.prevent="changePassword">
+                <div class="settings-title"><LockKeyhole :size="18" /><div><h2>修改密码</h2><p>定期更新密码以保护账号</p></div></div>
+                <label>当前密码<input v-model="passwordForm.oldPassword" type="password" autocomplete="current-password" required /></label>
+                <label>新密码<input v-model="passwordForm.newPassword" type="password" autocomplete="new-password" minlength="6" required /></label>
+                <label>确认新密码<input v-model="passwordForm.confirm" type="password" autocomplete="new-password" minlength="6" required /></label>
+                <button class="button button-outline" type="submit" :disabled="changingPassword"><LoaderCircle v-if="changingPassword" class="spin" :size="16" /><RefreshCw v-else :size="16" /> 更新密码</button>
+              </form>
+            </div>
+          </details>
         </aside>
       </div>
-      <RouterLink class="profile-diary-link" to="/diary"><NotebookPen :size="17" /> 前往观鸟日记 <ArrowRight :size="16" /></RouterLink>
+      <RouterLink class="profile-diary-link" :to="{ path: '/community', query: { tab: 'diary' } }"><NotebookPen :size="17" /> 前往社区日记 <ArrowRight :size="16" /></RouterLink>
     </template>
   </section>
 </template>

@@ -1,8 +1,12 @@
 package com.eco.bird.config;
 
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import java.nio.file.Path;
 
 /**
  * 后端自身的 Web 行为。
@@ -18,10 +22,21 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  */
 @Configuration
 public class WebMvcConfiguration implements WebMvcConfigurer {
+    @Value("${app.upload-dir:uploads}")
+    private String uploadDir;
 
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
         // 根路径指向健康检查，让"后端是否活着"有一个一眼可看的入口
         registry.addRedirectViewController("/", "/api/health");
+    }
+
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        String location = Path.of(uploadDir).toAbsolutePath().normalize().toUri().toString();
+        if (!location.endsWith("/")) {
+            location += "/";
+        }
+        registry.addResourceHandler("/uploads/**").addResourceLocations(location);
     }
 }

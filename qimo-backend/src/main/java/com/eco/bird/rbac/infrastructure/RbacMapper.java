@@ -9,15 +9,18 @@ import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
 @Mapper
 public interface RbacMapper {
-    @Select("SELECT id, code, name, description, built_in AS builtIn FROM sys_role ORDER BY id")
+    @Select("SELECT id, code, name, description, built_in AS builtIn, "
+            + "root_role AS rootRole, default_role AS defaultRole FROM sys_role ORDER BY id")
     List<RoleRow> findRoles();
 
-    @Select("SELECT id, code, name, module, description FROM sys_permission ORDER BY sort_order, id")
+    @Select("SELECT id, code, name, module, description, built_in AS builtIn "
+            + "FROM sys_permission ORDER BY sort_order, id")
     List<PermissionRow> findPermissions();
 
     @Select("SELECT id, username, nickname FROM users ORDER BY id")
@@ -50,6 +53,71 @@ public interface RbacMapper {
 
     @Select("SELECT id FROM sys_role WHERE code = #{code}")
     Integer findRoleIdByCode(@Param("code") String code);
+
+    @Select("SELECT id FROM sys_role WHERE default_role = 1 ORDER BY id LIMIT 1")
+    Integer findDefaultRoleId();
+
+    @Select("SELECT id FROM sys_role WHERE root_role = 1 ORDER BY id LIMIT 1")
+    Integer findRootRoleId();
+
+    @Insert("""
+            INSERT INTO sys_role (code, name, description, built_in, root_role, default_role)
+            VALUES (#{code}, #{name}, #{description}, FALSE, FALSE, FALSE)
+            """)
+    int insertRole(
+            @Param("code") String code,
+            @Param("name") String name,
+            @Param("description") String description);
+
+    @Update("""
+            UPDATE sys_role SET name = #{name}, description = #{description}
+            WHERE id = #{id}
+            """)
+    int updateRole(
+            @Param("id") Integer id,
+            @Param("name") String name,
+            @Param("description") String description);
+
+    @Delete("DELETE FROM sys_role WHERE id = #{id} AND built_in = FALSE AND root_role = FALSE")
+    int deleteRole(@Param("id") Integer id);
+
+    @Insert("""
+            INSERT INTO sys_permission (code, name, module, description, sort_order, built_in)
+            VALUES (#{code}, #{name}, #{module}, #{description}, #{sortOrder}, FALSE)
+            """)
+    int insertPermission(
+            @Param("code") String code,
+            @Param("name") String name,
+            @Param("module") String module,
+            @Param("description") String description,
+            @Param("sortOrder") Integer sortOrder);
+
+    @Update("""
+            UPDATE sys_permission
+            SET name = #{name}, module = #{module}, description = #{description}
+            WHERE id = #{id}
+            """)
+    int updatePermission(
+            @Param("id") Integer id,
+            @Param("name") String name,
+            @Param("module") String module,
+            @Param("description") String description);
+
+    @Delete("DELETE FROM sys_permission WHERE id = #{id} AND built_in = FALSE")
+    int deletePermission(@Param("id") Integer id);
+
+    @Select("SELECT COUNT(*) FROM sys_user_role WHERE role_id = #{roleId}")
+    int countRoleUsers(@Param("roleId") Integer roleId);
+
+    @Select("SELECT COUNT(*) FROM sys_role_permission WHERE permission_id = #{permissionId}")
+    int countPermissionRoles(@Param("permissionId") Integer permissionId);
+
+    @Insert("""
+            INSERT IGNORE INTO sys_role_permission (role_id, permission_id)
+            SELECT r.id, p.id FROM sys_role r CROSS JOIN sys_permission p
+            WHERE r.root_role = 1
+            """)
+    int syncRootPermissions();
 
     @Delete("DELETE FROM sys_role_permission WHERE role_id = #{roleId}")
     int deleteRolePermissions(@Param("roleId") Integer roleId);

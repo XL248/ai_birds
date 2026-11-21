@@ -5,9 +5,12 @@ import {
   KeyRound,
   LoaderCircle,
   LockKeyhole,
+  Pencil,
+  Plus,
   Save,
   Search,
   ShieldCheck,
+  Trash2,
   UserCog,
   UsersRound
 } from 'lucide-vue-next'
@@ -24,6 +27,17 @@ const loading = ref(true)
 const saving = ref('')
 const error = ref('')
 const notice = ref('')
+const roleEditorOpen = ref(false)
+const roleForm = ref({ id: null, code: '', name: '', description: '' })
+const permissionEditorOpen = ref(false)
+const permissionForm = ref({
+  id: null,
+  code: '',
+  name: '',
+  module: '',
+  description: '',
+  builtIn: false
+})
 
 const allPermissions = computed(() => overview.value?.permissionGroups
   .flatMap((group) => group.permissions) || [])
@@ -31,7 +45,7 @@ const selectedRole = computed(() => overview.value?.roles
   .find((role) => role.id === selectedRoleId.value) || null)
 const selectedUser = computed(() => overview.value?.users
   .find((user) => user.id === selectedUserId.value) || null)
-const isSuperAdminRole = computed(() => selectedRole.value?.code === 'SUPER_ADMIN')
+const isRootRole = computed(() => Boolean(selectedRole.value?.rootRole))
 const filteredRoles = computed(() => filterByKeyword(
   overview.value?.roles || [],
   roleSearch.value,
@@ -47,14 +61,20 @@ const roleDirty = computed(() => selectedRole.value
   && !sameIds(draftPermissionIds.value, selectedRole.value.permissionIds))
 const userDirty = computed(() => selectedUser.value
   && !sameIds(draftRoleIds.value, selectedUser.value.roleIds))
+const rootRole = computed(() => overview.value?.roles.find((role) => role.rootRole) || null)
+const adminConsoleId = computed(() => allPermissions.value
+  .find((permission) => permission.code === 'admin.console.access')?.id)
 const adminUserCount = computed(() => overview.value?.users.filter((user) =>
-  user.roleCodes.some((code) => code === 'ADMIN' || code === 'SUPER_ADMIN')
+  user.roleIds.some((roleId) => {
+    const role = overview.value?.roles.find((item) => item.id === roleId)
+    return role?.rootRole || role?.permissionIds.includes(adminConsoleId.value)
+  })
 ).length || 0)
-const superAdminCount = computed(() => overview.value?.users.filter((user) =>
-  user.roleCodes.includes('SUPER_ADMIN')
+const rootAdminCount = computed(() => overview.value?.users.filter((user) =>
+  user.roleIds.includes(rootRole.value?.id)
 ).length || 0)
-const selectedUserIsLastSuperAdmin = computed(() =>
-  selectedUser.value?.roleCodes.includes('SUPER_ADMIN') && superAdminCount.value <= 1)
+const selectedUserIsLastRootAdmin = computed(() =>
+  selectedUser.value?.roleIds.includes(rootRole.value?.id) && rootAdminCount.value <= 1)
 
 onMounted(loadOverview)
 
@@ -109,7 +129,7 @@ function toggleRole(role, event) {
 }
 
 function permissionLocked(permission) {
-  return isSuperAdminRole.value || permission.code === 'admin.rbac.manage'
+  return isRootRole.value
 }
 
 function editableGroupPermissions(permissions) {
@@ -123,7 +143,7 @@ function groupChecked(permissions) {
 }
 
 function groupDisabled(permissions) {
-  return isSuperAdminRole.value || editableGroupPermissions(permissions).length === 0
+  return isRootRole.value || editableGroupPermissions(permissions).length === 0
 }
 
 function toggleGroup(permissions, event) {
@@ -136,7 +156,7 @@ function toggleGroup(permissions, event) {
 }
 
 function roleSelectionLocked(role) {
-  return selectedUserIsLastSuperAdmin.value && role.code === 'SUPER_ADMIN'
+  return selectedUserIsLastRootAdmin.value && role.rootRole
 }
 
 async function saveRolePermissions() {
@@ -175,6 +195,146 @@ async function saveUserRoles() {
   }
 }
 
+function openCreateRole() {
+  roleForm.value = { id: null, code: '', name: '', description: '' }
+  roleEditorOpen.value = true
+  clearMessages()
+}
+
+function openEditRole() {
+  if (!selectedRole.value) return
+  roleForm.value = {
+    id: selectedRole.value.id,
+    code: selectedRole.value.code,
+    name: selectedRole.value.name,
+    description: selectedRole.value.description
+  }
+  roleEditorOpen.value = true
+  clearMessages()
+}
+
+async function saveRoleEditor() {
+  saving.value = 'role-editor'
+  clearMessages()
+  try {
+    if (roleForm.value.id) {
+      await api.put(`/api/admin/rbac/roles/${roleForm.value.id}`, {
+        name: roleForm.value.name,
+        description: roleForm.value.description
+      })
+      notice.value = '角色信息已更新。'
+    } else {
+      await api.post('/api/admin/rbac/roles', roleForm.value)
+      notice.value = '角色已创建。'
+    }
+    roleEditorOpen.value = false
+    await loadOverview()
+  } catch (saveError) {
+    error.value = saveError.message || '角色保存失败。'
+  } finally {
+    saving.value = ''
+  }
+}
+
+async function deleteSelectedRole() {
+  if (!selectedRole.value || !window.confirm(`确认删除角色“${selectedRole.value.name}”？`)) return
+  saving.value = 'role-delete'
+  clearMessages()
+  try {
+    await api.delete(`/api/admin/rbac/roles/${selectedRole.value.id}`)
+    selectedRoleId.value = null
+    await loadOverview()
+    notice.value = '角色已删除。'
+  } catch (deleteError) {
+    error.value = deleteError.message || '角色删除失败。'
+  } finally {
+    saving.value = ''
+  }
+}
+
+function openCreatePermission() {
+  permissionForm.value = {
+    id: null,
+    code: '',
+    name: '',
+    module: '',
+    description: '',
+    builtIn: false
+  }
+  permissionEditorOpen.value = true
+  clearMessages()
+}
+
+function openEditPermission(permission) {
+  permissionForm.value = {
+    id: permission.id,
+    code: permission.code,
+    name: permission.name,
+    module: permissionGroup(permission.id),
+    description: permission.description,
+    builtIn: permission.builtIn
+  }
+  permissionEditorOpen.value = true
+  clearMessages()
+}
+
+function selectPermission(event) {
+  const id = Number(event.target.value)
+  if (!id) {
+    openCreatePermission()
+    return
+  }
+  const permission = allPermissions.value.find((item) => item.id === id)
+  if (permission) openEditPermission(permission)
+}
+
+async function savePermissionEditor() {
+  saving.value = 'permission-editor'
+  clearMessages()
+  try {
+    if (permissionForm.value.id) {
+      await api.put(`/api/admin/rbac/permissions/${permissionForm.value.id}`, {
+        name: permissionForm.value.name,
+        module: permissionForm.value.module,
+        description: permissionForm.value.description
+      })
+      notice.value = '权限信息已更新。'
+    } else {
+      await api.post('/api/admin/rbac/permissions', permissionForm.value)
+      notice.value = '权限已创建。'
+    }
+    permissionEditorOpen.value = false
+    await loadOverview()
+  } catch (saveError) {
+    error.value = saveError.message || '权限保存失败。'
+  } finally {
+    saving.value = ''
+  }
+}
+
+async function deletePermissionEditor() {
+  if (!permissionForm.value.id
+      || !window.confirm(`确认删除权限“${permissionForm.value.name}”？`)) return
+  saving.value = 'permission-delete'
+  clearMessages()
+  try {
+    await api.delete(`/api/admin/rbac/permissions/${permissionForm.value.id}`)
+    permissionEditorOpen.value = false
+    await loadOverview()
+    notice.value = '权限已删除。'
+  } catch (deleteError) {
+    error.value = deleteError.message || '权限删除失败。'
+  } finally {
+    saving.value = ''
+  }
+}
+
+function permissionGroup(permissionId) {
+  return overview.value?.permissionGroups
+    .find((group) => group.permissions.some((permission) => permission.id === permissionId))
+    ?.module || ''
+}
+
 function roleName(roleId) {
   return overview.value?.roles.find((role) => role.id === roleId)?.name || `角色 ${roleId}`
 }
@@ -210,10 +370,10 @@ function clearMessages() {
 
   <section class="page-width rbac-shell">
     <div class="rbac-summary">
-      <div><span><ShieldCheck :size="17" /> 系统角色</span><strong>{{ overview?.roles.length || 0 }}</strong><small>内置角色</small></div>
+      <div><span><ShieldCheck :size="17" /> 系统角色</span><strong>{{ overview?.roles.length || 0 }}</strong><small>全部角色</small></div>
       <div><span><KeyRound :size="17" /> 功能权限</span><strong>{{ allPermissions.length }}</strong><small>可分配权限点</small></div>
       <div><span><UsersRound :size="17" /> 管理账号</span><strong>{{ adminUserCount }}</strong><small>拥有后台角色</small></div>
-      <div><span><UserCog :size="17" /> 超级管理员</span><strong>{{ superAdminCount }}</strong><small>始终至少保留一位</small></div>
+      <div><span><UserCog :size="17" /> 根角色用户</span><strong>{{ rootAdminCount }}</strong><small>权限管理的最后保障</small></div>
     </div>
 
     <p v-if="notice" class="inline-notice" role="status">{{ notice }}</p>
@@ -224,7 +384,7 @@ function clearMessages() {
       <section class="rbac-panel role-panel">
         <header class="rbac-heading">
           <div><p class="eyebrow">ROLE DIRECTORY</p><h2>选择角色</h2></div>
-          <span>{{ filteredRoles.length }}</span>
+          <div class="rbac-heading-actions"><span>{{ filteredRoles.length }}</span><button class="icon-button" type="button" title="新建角色" @click="openCreateRole"><Plus :size="16" /></button></div>
         </header>
         <label class="rbac-search"><Search :size="15" /><input v-model="roleSearch" type="search" placeholder="搜索角色名称或编码" /></label>
         <div class="role-list">
@@ -233,11 +393,11 @@ function clearMessages() {
             :key="role.id"
             type="button"
             class="role-row"
-            :class="{ selected: role.id === selectedRoleId, super: role.code === 'SUPER_ADMIN' }"
+            :class="{ selected: role.id === selectedRoleId, root: role.rootRole }"
             @click="selectRole(role)"
           >
             <span class="role-symbol"><ShieldCheck :size="16" /></span>
-            <span class="role-copy"><strong>{{ role.name }}</strong><code>{{ role.code }}</code><small>{{ role.description }}</small></span>
+            <span class="role-copy"><strong>{{ role.name }}<em v-if="role.rootRole">根</em><em v-else-if="role.defaultRole">默认</em></strong><code>{{ role.code }}</code><small>{{ role.description }}</small></span>
             <span class="role-count">{{ role.permissionIds.length }} 权限<br />{{ role.userCount }} 用户</span>
           </button>
         </div>
@@ -246,7 +406,7 @@ function clearMessages() {
       <section class="rbac-panel permission-panel">
         <header class="rbac-heading">
           <div><p class="eyebrow">PERMISSION MATRIX</p><h2>{{ selectedRole?.name || '选择角色' }}</h2></div>
-          <span class="permission-total"><strong>{{ selectedPermissionCount }}</strong> / {{ allPermissions.length }}</span>
+          <div class="rbac-heading-actions"><span class="permission-total"><strong>{{ selectedPermissionCount }}</strong> / {{ allPermissions.length }}</span><button class="icon-button" type="button" title="维护权限" @click="openCreatePermission"><Pencil :size="15" /></button></div>
         </header>
 
         <div v-if="selectedRole" class="permission-groups">
@@ -274,12 +434,16 @@ function clearMessages() {
         </div>
 
         <footer class="rbac-actions">
-          <p v-if="isSuperAdminRole"><LockKeyhole :size="14" /> 超级管理员固定拥有全部权限</p>
+          <p v-if="isRootRole"><LockKeyhole :size="14" /> 根角色固定拥有全部权限</p>
           <p v-else-if="roleDirty">存在尚未保存的权限变更</p>
           <p v-else>权限配置已同步</p>
-          <button class="button button-primary" type="button" :disabled="saving === 'role' || !roleDirty || isSuperAdminRole" @click="saveRolePermissions">
-            <LoaderCircle v-if="saving === 'role'" class="spin" :size="16" /><Save v-else :size="16" /> 保存权限
-          </button>
+          <div class="rbac-action-buttons">
+            <button class="button button-outline" type="button" @click="openEditRole"><Pencil :size="14" />编辑角色</button>
+            <button v-if="selectedRole && !selectedRole.builtIn && !selectedRole.rootRole" class="button button-outline danger" type="button" :disabled="saving === 'role-delete'" @click="deleteSelectedRole"><Trash2 :size="14" />删除</button>
+            <button class="button button-primary" type="button" :disabled="saving === 'role' || !roleDirty || isRootRole" @click="saveRolePermissions">
+              <LoaderCircle v-if="saving === 'role'" class="spin" :size="16" /><Save v-else :size="16" /> 保存权限
+            </button>
+          </div>
         </footer>
       </section>
 
@@ -303,12 +467,43 @@ function clearMessages() {
             <input type="checkbox" :checked="draftRoleIds.includes(role.id)" :disabled="roleSelectionLocked(role)" @change="toggleRole(role, $event)" />
             <span><strong>{{ role.name }}</strong><small>{{ role.code }} · {{ role.description }}</small></span>
           </label>
-          <p v-if="selectedUserIsLastSuperAdmin" class="last-admin-note"><LockKeyhole :size="13" /> 这是最后一位超级管理员，不能移除该角色。</p>
+          <p v-if="selectedUserIsLastRootAdmin" class="last-admin-note"><LockKeyhole :size="13" /> 这是最后一位根角色用户，不能移除根角色。</p>
           <button class="button button-primary assignment-save" type="button" :disabled="saving === 'user' || !userDirty" @click="saveUserRoles">
             <LoaderCircle v-if="saving === 'user'" class="spin" :size="16" /><Save v-else :size="16" /> 保存用户角色
           </button>
         </div>
       </section>
+    </div>
+
+    <div v-if="roleEditorOpen" class="rbac-editor-backdrop" @click.self="roleEditorOpen = false">
+      <form class="rbac-editor" @submit.prevent="saveRoleEditor">
+        <header><div><p class="eyebrow">ROLE EDITOR</p><h2>{{ roleForm.id ? '编辑角色' : '新建角色' }}</h2></div><button type="button" class="icon-button" @click="roleEditorOpen = false">×</button></header>
+        <label>角色编码<input v-model="roleForm.code" :disabled="Boolean(roleForm.id)" required maxlength="50" placeholder="例如 AUDITOR" /></label>
+        <label>角色名称<input v-model="roleForm.name" required maxlength="100" placeholder="例如 观察审核员" /></label>
+        <label>角色说明<textarea v-model="roleForm.description" maxlength="500" rows="3"></textarea></label>
+        <footer><button class="button button-outline" type="button" @click="roleEditorOpen = false">取消</button><button class="button button-primary" type="submit" :disabled="saving === 'role-editor'">保存角色</button></footer>
+      </form>
+    </div>
+
+    <div v-if="permissionEditorOpen" class="rbac-editor-backdrop" @click.self="permissionEditorOpen = false">
+      <form class="rbac-editor" @submit.prevent="savePermissionEditor">
+        <header><div><p class="eyebrow">PERMISSION EDITOR</p><h2>权限维护</h2></div><button type="button" class="icon-button" @click="permissionEditorOpen = false">×</button></header>
+        <label>已有权限
+          <select :value="permissionForm.id || ''" @change="selectPermission($event)">
+            <option value="">新建权限</option>
+            <option v-for="permission in allPermissions" :key="permission.id" :value="permission.id">{{ permission.name }}（{{ permission.code }}）</option>
+          </select>
+        </label>
+        <label>权限编码<input v-model="permissionForm.code" :disabled="Boolean(permissionForm.id)" required maxlength="100" placeholder="例如 report.export" /></label>
+        <label>权限名称<input v-model="permissionForm.name" required maxlength="100" /></label>
+        <label>权限分组<input v-model="permissionForm.module" required maxlength="100" placeholder="例如 数据管理" /></label>
+        <label>权限说明<textarea v-model="permissionForm.description" maxlength="500" rows="3"></textarea></label>
+        <footer>
+          <button v-if="permissionForm.id && !permissionForm.builtIn" class="button button-outline danger" type="button" :disabled="saving === 'permission-delete'" @click="deletePermissionEditor"><Trash2 :size="14" />删除权限</button>
+          <button class="button button-outline" type="button" @click="permissionEditorOpen = false">取消</button>
+          <button class="button button-primary" type="submit" :disabled="saving === 'permission-editor'">保存权限</button>
+        </footer>
+      </form>
     </div>
   </section>
 </template>
@@ -329,6 +524,8 @@ function clearMessages() {
 .rbac-heading .eyebrow { margin-bottom: 4px; font-size: 9px; }
 .rbac-heading h2 { margin: 0; font-size: 17px; }
 .rbac-heading > span { min-width: 27px; height: 27px; display: grid; place-items: center; border: 1px solid var(--line); color: #65776d; font-size: 10px; }
+.rbac-heading-actions { display: flex; align-items: center; gap: 6px; }
+.rbac-heading-actions .icon-button { width: 29px; height: 29px; border-color: var(--line); }
 .permission-total { min-width: auto !important; width: auto; display: flex !important; gap: 3px; padding-inline: 8px; }
 .permission-total strong { color: var(--forest); font-size: 15px; }
 .rbac-search { min-height: 38px; display: flex; align-items: center; gap: 7px; margin: 12px; padding: 0 10px; border: 1px solid var(--line); color: #829087; }
@@ -339,11 +536,12 @@ function clearMessages() {
 .role-row:first-child { border-top-color: transparent; }
 .role-row:hover { background: #f7faf7; }
 .role-row.selected { border-color: #b8cfc0; background: #edf5ef; }
-.role-row.super .role-symbol { background: #f3ecd9; color: #967128; }
+.role-row.root .role-symbol { background: #f3ecd9; color: #967128; }
 .role-symbol { width: 30px; height: 30px; display: grid; place-items: center; background: #e7f0ea; color: var(--forest); }
 .role-copy { min-width: 0; }
 .role-copy strong, .role-copy code, .role-copy small { display: block; }
-.role-copy strong { font-size: 12px; }
+.role-copy strong { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+.role-copy strong em { padding: 2px 4px; background: #f1e9d4; color: #8a6b2c; font-size: 7px; font-style: normal; font-weight: 700; }
 .role-copy code { margin-top: 3px; color: #587166; font-size: 9px; }
 .role-copy small { margin-top: 5px; color: #8b978f; font-size: 9px; line-height: 1.45; }
 .role-count { color: #849289; font-size: 8px; line-height: 1.5; text-align: right; white-space: nowrap; }
@@ -380,6 +578,9 @@ function clearMessages() {
 .rbac-actions { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 15px; border-top: 1px solid var(--line); background: #fbfcfb; }
 .rbac-actions p { display: flex; align-items: center; gap: 5px; margin: 0; color: #7e8d84; font-size: 9px; }
 .rbac-actions .button { min-height: 36px; padding-inline: 12px; font-size: 11px; }
+.rbac-action-buttons { display: flex; align-items: center; gap: 6px; }
+.rbac-action-buttons .button { min-height: 34px; padding-inline: 9px; font-size: 9px; }
+.button.danger { border-color: #d9b5ac; color: #a34d3c; }
 .user-list { max-height: 245px; }
 .user-row { width: 100%; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 9px; align-items: center; padding: 9px 7px; border: 1px solid transparent; background: transparent; text-align: left; cursor: pointer; }
 .user-row:hover { background: #f7faf7; }
@@ -402,6 +603,13 @@ function clearMessages() {
 .role-option small { margin-top: 3px; color: #8b998f; font-size: 8px; line-height: 1.45; }
 .last-admin-note { display: flex; align-items: flex-start; gap: 5px; margin: 8px 0; color: #987052; font-size: 8px; line-height: 1.5; }
 .assignment-save { width: 100%; min-height: 36px; margin-top: 10px; font-size: 11px; }
+.rbac-editor-backdrop { position: fixed; z-index: 2200; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(12,28,21,.58); }
+.rbac-editor { width: min(470px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; padding: 20px; border: 1px solid #d5dfd8; background: #fff; box-shadow: 0 24px 60px rgba(0,0,0,.24); }
+.rbac-editor header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.rbac-editor h2 { margin: 0; color: var(--ink); font-size: 19px; }
+.rbac-editor label { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; color: #5d7065; font-size: 10px; }
+.rbac-editor input, .rbac-editor textarea, .rbac-editor select { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #d7e1d9; background: #fbfcfb; font-size: 11px; }
+.rbac-editor footer { display: flex; justify-content: end; gap: 7px; margin-top: 16px; }
 @media (max-width: 1100px) {
   .rbac-workspace { grid-template-columns: 210px minmax(0, 1fr); }
   .user-panel { grid-column: 1 / -1; }

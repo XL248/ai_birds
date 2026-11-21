@@ -5,6 +5,9 @@ import EmptyState from '../components/EmptyState.vue'
 import { api } from '../api.js'
 import { useSessionStore } from '../stores/session.js'
 
+defineProps({
+  embedded: { type: Boolean, default: false }
+})
 const session = useSessionStore()
 const entries = ref([])
 const page = ref(1)
@@ -62,10 +65,10 @@ async function submitDiary() {
 </script>
 
 <template>
-  <section class="page-banner diary-banner">
+  <section v-if="!embedded" class="page-banner diary-banner">
     <div class="page-width banner-content"><p class="eyebrow">FIELD JOURNAL / 02</p><h1>观鸟日记</h1><p>记录时间、地点与细节，让短暂相遇成为长期观察。</p></div>
   </section>
-  <section class="page-width content-section diary-layout">
+  <section class="page-width content-section diary-layout" :class="{ 'is-embedded': embedded }">
     <div class="diary-main">
       <div class="section-heading-row diary-heading">
         <div><p class="eyebrow">COMMUNITY JOURNAL</p><h2>最近的观察</h2><p class="section-subtitle">来自观鸟同行者的现场记录</p></div>
@@ -103,7 +106,7 @@ async function submitDiary() {
       </div>
     </div>
 
-    <aside class="journal-aside">
+    <aside v-if="!embedded" class="journal-aside">
       <span class="aside-icon"><NotebookPen :size="21" /></span>
       <p class="eyebrow">KEEP A FIELD NOTE</p>
       <h2>好的观察，始于耐心。</h2>

@@ -22,16 +22,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class RbacService {
-    public static final String ROLE_USER = "USER";
-    public static final String ROLE_ADMIN = "ADMIN";
-    public static final String ROLE_SUPER_ADMIN = "SUPER_ADMIN";
     public static final String PERMISSION_ADMIN_CONSOLE = "admin.console.access";
     public static final String PERMISSION_RBAC_MANAGE = "admin.rbac.manage";
+    private static final Pattern ROLE_CODE = Pattern.compile("[A-Z][A-Z0-9_]{1,49}");
+    private static final Pattern PERMISSION_CODE =
+            Pattern.compile("[a-z][a-z0-9_.-]{2,99}");
 
     private final RbacRepository repository;
 
@@ -45,9 +46,9 @@ public class RbacService {
         if (!current.roles().isEmpty()) {
             return;
         }
-        Integer userRoleId = repository.findRoleIdByCode(ROLE_USER);
+        Integer userRoleId = repository.findDefaultRoleId();
         if (userRoleId == null) {
-            throw new IllegalStateException("RBAC 普通用户角色不存在");
+            throw new IllegalStateException("RBAC 默认角色不存在");
         }
         repository.replaceUserRoles(userId, List.of(userRoleId));
     }
@@ -61,8 +62,8 @@ public class RbacService {
     public void updateRolePermissions(Integer roleId, List<Integer> permissionIds) {
         RbacSnapshot snapshot = repository.loadSnapshot();
         RbacRole role = findRole(snapshot.roles(), roleId);
-        if (ROLE_SUPER_ADMIN.equals(role.code())) {
-            throw new IllegalArgumentException("超级管理员固定拥有全部权限");
+        if (role.rootRole()) {
+            throw new IllegalArgumentException("根角色固定拥有全部权限");
         }
 
         Set<Integer> normalizedIds = normalize(permissionIds);
@@ -73,13 +74,10 @@ public class RbacService {
             throw new IllegalArgumentException("包含不存在的权限");
         }
 
-        Integer rbacManageId = snapshot.permissions().stream()
-                .filter(permission -> PERMISSION_RBAC_MANAGE.equals(permission.code()))
-                .map(RbacPermission::id)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("缺少权限管理权限点"));
-        if (normalizedIds.contains(rbacManageId)) {
-            throw new IllegalArgumentException("权限管理只能由超级管理员拥有");
+        Map<Integer, List<Integer>> rolePermissions = new HashMap<>(snapshot.rolePermissionIds());
+        rolePermissions.put(roleId, List.copyOf(normalizedIds));
+        if (!hasPermissionManager(snapshot, rolePermissions, snapshot.userRoleIds())) {
+            throw new IllegalArgumentException("至少需要保留一个可管理角色权限的账号");
         }
         repository.replaceRolePermissions(roleId, List.copyOf(normalizedIds));
     }
@@ -102,29 +100,24 @@ public class RbacService {
             throw new IllegalArgumentException("包含不存在的角色");
         }
 
-        RbacRole superAdminRole = snapshot.roles().stream()
-                .filter(role -> ROLE_SUPER_ADMIN.equals(role.code()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("缺少超级管理员角色"));
-        List<Integer> currentRoleIds = snapshot.userRoleIds().getOrDefault(userId, List.of());
-        boolean wasSuperAdmin = currentRoleIds.contains(superAdminRole.id());
-        boolean remainsSuperAdmin = normalizedIds.contains(superAdminRole.id());
-        if (wasSuperAdmin && !remainsSuperAdmin && countSuperAdmins(snapshot) <= 1) {
-            throw new IllegalArgumentException("至少需要保留一个超级管理员");
+        Map<Integer, List<Integer>> userRoles = new HashMap<>(snapshot.userRoleIds());
+        userRoles.put(userId, List.copyOf(normalizedIds));
+        if (!hasPermissionManager(snapshot, snapshot.rolePermissionIds(), userRoles)) {
+            throw new IllegalArgumentException("至少需要保留一个可管理角色权限的账号");
         }
         repository.replaceUserRoles(userId, List.copyOf(normalizedIds));
     }
 
     @Transactional
-    public void ensureSuperAdmin() {
+    public void ensureRootRoleAssigned() {
         RbacSnapshot snapshot = repository.loadSnapshot();
-        if (snapshot.users().isEmpty() || countSuperAdmins(snapshot) > 0) {
+        if (snapshot.users().isEmpty() || countRootRoleUsers(snapshot) > 0) {
             return;
         }
-        RbacRole superAdminRole = snapshot.roles().stream()
-                .filter(role -> ROLE_SUPER_ADMIN.equals(role.code()))
+        RbacRole rootRole = snapshot.roles().stream()
+                .filter(RbacRole::rootRole)
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("缺少超级管理员角色"));
+                .orElseThrow(() -> new IllegalStateException("缺少根角色"));
         Integer userId = snapshot.users().stream()
                 .filter(user -> "admin".equals(user.username()))
                 .map(user -> user.id())
@@ -132,8 +125,8 @@ public class RbacService {
                 .orElse(snapshot.users().get(0).id());
         List<Integer> roleIds = new ArrayList<>(
                 snapshot.userRoleIds().getOrDefault(userId, List.of()));
-        if (!roleIds.contains(superAdminRole.id())) {
-            roleIds.add(superAdminRole.id());
+        if (!roleIds.contains(rootRole.id())) {
+            roleIds.add(rootRole.id());
         }
         repository.replaceUserRoles(userId, roleIds);
     }
@@ -149,6 +142,8 @@ public class RbacService {
                         role.name(),
                         role.description(),
                         role.builtIn(),
+                        role.rootRole(),
+                        role.defaultRole(),
                         userCounts.getOrDefault(role.id(), 0),
                         snapshot.rolePermissionIds().getOrDefault(role.id(), List.of())))
                 .toList();
@@ -160,7 +155,8 @@ public class RbacService {
                             permission.id(),
                             permission.code(),
                             permission.name(),
-                            permission.description()));
+                            permission.description(),
+                            permission.builtIn()));
         }
         List<RbacPermissionGroupResponse> permissionGroups = grouped.entrySet().stream()
                 .map(entry -> new RbacPermissionGroupResponse(entry.getKey(), entry.getValue()))
@@ -191,15 +187,150 @@ public class RbacService {
                 .orElseThrow(() -> new IllegalArgumentException("角色不存在"));
     }
 
-    private long countSuperAdmins(RbacSnapshot snapshot) {
-        Integer superAdminRoleId = snapshot.roles().stream()
-                .filter(role -> ROLE_SUPER_ADMIN.equals(role.code()))
+    @Transactional
+    public void createRole(String rawCode, String name, String description) {
+        String code = rawCode == null ? "" : rawCode.trim().toUpperCase();
+        if (!ROLE_CODE.matcher(code).matches()) {
+            throw new IllegalArgumentException("角色编码需为2-50位大写字母、数字或下划线");
+        }
+        if (name == null || name.isBlank() || name.length() > 100) {
+            throw new IllegalArgumentException("角色名称需为1-100个字符");
+        }
+        RbacSnapshot snapshot = repository.loadSnapshot();
+        if (snapshot.roles().stream().anyMatch(role -> role.code().equalsIgnoreCase(code))) {
+            throw new IllegalArgumentException("角色编码已存在");
+        }
+        repository.createRole(code, name.trim(), trim(description, 500));
+    }
+
+    @Transactional
+    public void updateRole(Integer roleId, String name, String description) {
+        RbacSnapshot snapshot = repository.loadSnapshot();
+        findRole(snapshot.roles(), roleId);
+        if (name == null || name.isBlank() || name.length() > 100) {
+            throw new IllegalArgumentException("角色名称需为1-100个字符");
+        }
+        repository.updateRole(roleId, name.trim(), trim(description, 500));
+    }
+
+    @Transactional
+    public void deleteRole(Integer roleId) {
+        RbacSnapshot snapshot = repository.loadSnapshot();
+        RbacRole role = findRole(snapshot.roles(), roleId);
+        if (role.builtIn() || role.rootRole() || role.defaultRole()) {
+            throw new IllegalArgumentException("内置、根角色或默认角色不能删除");
+        }
+        if (repository.countRoleUsers(roleId) > 0) {
+            throw new IllegalArgumentException("仍有用户使用该角色，不能删除");
+        }
+        repository.deleteRole(roleId);
+    }
+
+    @Transactional
+    public void createPermission(
+            String rawCode, String name, String module, String description) {
+        String code = rawCode == null ? "" : rawCode.trim();
+        if (!PERMISSION_CODE.matcher(code).matches()) {
+            throw new IllegalArgumentException("权限编码格式不正确");
+        }
+        if (name == null || name.isBlank() || name.length() > 100) {
+            throw new IllegalArgumentException("权限名称需为1-100个字符");
+        }
+        if (module == null || module.isBlank() || module.length() > 100) {
+            throw new IllegalArgumentException("权限分组需为1-100个字符");
+        }
+        RbacSnapshot snapshot = repository.loadSnapshot();
+        if (snapshot.permissions().stream()
+                .anyMatch(permission -> permission.code().equalsIgnoreCase(code))) {
+            throw new IllegalArgumentException("权限编码已存在");
+        }
+        int sortOrder = snapshot.permissions().stream()
+                .mapToInt(permission -> permission.id())
+                .max()
+                .orElse(0) + 10;
+        repository.createPermission(
+                code, name.trim(), module.trim(), trim(description, 500), sortOrder);
+        repository.syncRootPermissions();
+    }
+
+    @Transactional
+    public void updatePermission(
+            Integer permissionId, String name, String module, String description) {
+        RbacSnapshot snapshot = repository.loadSnapshot();
+        snapshot.permissions().stream()
+                .filter(permission -> permission.id().equals(permissionId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("权限不存在"));
+        if (name == null || name.isBlank() || name.length() > 100) {
+            throw new IllegalArgumentException("权限名称需为1-100个字符");
+        }
+        if (module == null || module.isBlank() || module.length() > 100) {
+            throw new IllegalArgumentException("权限分组需为1-100个字符");
+        }
+        repository.updatePermission(
+                permissionId, name.trim(), module.trim(), trim(description, 500));
+    }
+
+    @Transactional
+    public void deletePermission(Integer permissionId) {
+        RbacSnapshot snapshot = repository.loadSnapshot();
+        RbacPermission permission = snapshot.permissions().stream()
+                .filter(item -> item.id().equals(permissionId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("权限不存在"));
+        if (permission.builtIn()) {
+            throw new IllegalArgumentException("内置权限不能删除");
+        }
+        Set<Integer> rootRoleIds = snapshot.roles().stream()
+                .filter(RbacRole::rootRole)
+                .map(RbacRole::id)
+                .collect(Collectors.toSet());
+        boolean assignedToNonRootRole = snapshot.rolePermissionIds().entrySet().stream()
+                .filter(entry -> !rootRoleIds.contains(entry.getKey()))
+                .anyMatch(entry -> entry.getValue().contains(permissionId));
+        if (assignedToNonRootRole) {
+            throw new IllegalArgumentException("权限已分配给角色，不能删除");
+        }
+        repository.deletePermission(permissionId);
+    }
+
+    private boolean hasPermissionManager(
+            RbacSnapshot snapshot,
+            Map<Integer, List<Integer>> rolePermissions,
+            Map<Integer, List<Integer>> userRoles) {
+        Integer manageId = snapshot.permissions().stream()
+                .filter(permission -> PERMISSION_RBAC_MANAGE.equals(permission.code()))
+                .map(RbacPermission::id)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("缺少权限管理权限点"));
+        Map<Integer, RbacRole> roleById = snapshot.roles().stream()
+                .collect(Collectors.toMap(RbacRole::id, role -> role));
+        return userRoles.values().stream()
+                .flatMap(List::stream)
+                .anyMatch(roleId -> {
+                    RbacRole role = roleById.get(roleId);
+                    return role != null && (role.rootRole()
+                            || rolePermissions.getOrDefault(roleId, List.of()).contains(manageId));
+                });
+    }
+
+    private long countRootRoleUsers(RbacSnapshot snapshot) {
+        Integer rootRoleId = snapshot.roles().stream()
+                .filter(RbacRole::rootRole)
                 .map(RbacRole::id)
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("缺少超级管理员角色"));
+                .orElseThrow(() -> new IllegalStateException("缺少根角色"));
         return snapshot.userRoleIds().values().stream()
-                .filter(roleIds -> roleIds.contains(superAdminRoleId))
+                .filter(roleIds -> roleIds.contains(rootRoleId))
                 .count();
+    }
+
+    private String trim(String value, int maxLength) {
+        if (value == null) {
+            return "";
+        }
+        String trimmed = value.trim();
+        return trimmed.length() <= maxLength ? trimmed : trimmed.substring(0, maxLength);
     }
 
     private Set<Integer> normalize(List<Integer> ids) {
