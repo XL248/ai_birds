@@ -13,8 +13,9 @@ qimo-frontend/
 ├── src/
 │   ├── App.vue                 全局导航、页脚与认证弹窗
 │   ├── router.js               保留原首页锚点跳转的 History 路由
-│   ├── api.js                  带 Session Cookie 的 API 客户端
-│   ├── stores/session.js       Pinia 登录态
+│   ├── api.js                  Bearer Token 与 401 自动续签客户端
+│   ├── auth/tokenStorage.js    Access / Refresh Token 存储
+│   ├── stores/session.js       Pinia 登录态和权限状态
 │   ├── components/             公用 Vue 组件
 │   ├── pages/                  搜索图鉴、我的记录、社区、RBAC 管理
 │   └── style.css               响应式样式
@@ -46,7 +47,7 @@ npm run dev
 # 打开 http://127.0.0.1:5173/
 ```
 
-Vite 将 `/api/**` 代理到 `http://localhost:8080`，浏览器和 API 同源，Session Cookie 可以正常工作。
+Vite 将 `/api/**` 代理到 `http://localhost:8080`，登录后请求自动携带 Bearer Token。
 如果后端地址不同，修改 `qimo.config.json` 的 `apiBase`。
 
 生产构建和本地预览：
@@ -72,7 +73,7 @@ npm run preview
 Vue 页面在 `src/api.js` 中统一发起请求，默认走同源 `/api`，开发与预览由 Vite/静态服务器代理。
 原有静态文章页仍使用 `public/config/api-base.js` 与 `public/app/api.js`。
 
-需要跨源直连时，可在启动 Vite 前设置 `VITE_API_BASE`，并同步配置后端 CORS 与 Cookie：
+需要跨源直连时，可在启动 Vite 前设置 `VITE_API_BASE`，并同步配置后端 CORS：
 
 | 方式 | 怎么做 | 适用场景 |
 |---|---|---|
@@ -98,13 +99,13 @@ QIMO_API.put('/api/user/profile', { nickname, bio })
 QIMO_API.auth.me()
 ```
 
-Vue 页面通过 `src/api.js` 统一处理 JSON、Session Cookie、401 和网络错误。保留下来的历史静态文章页继续用 `public/app/api.js` 的 `QIMO_API`。
+Vue 页面通过 `src/api.js` 统一处理 JSON、Bearer Token、401 自动刷新和网络错误。
 
 RBAC 管理页位于 `/admin/rbac`，路由守卫要求 `admin.rbac.manage` 权限；
 用户菜单也按同一权限点显隐。未登录会进入 `/403` 并保留原目标地址，
-登录或权限生效后自动返回。页面包含角色权限矩阵和用户角色分配，
-实际接口仍由后端再次校验，不能通过直接调用 API 绕过。管理员还可以创建、
-编辑和删除自定义角色，维护自定义权限点，并将管理权限授予新的角色。
+登录或权限生效后自动返回。页面包含角色权限矩阵、权限包、权限依赖、用户角色、
+用户部门、部门树、数据范围和授权审计，实际接口仍由后端再次校验。
+管理员可以创建、复制、启停和删除自定义角色，维护自定义权限点和风险级别。
 
 鸟类图鉴采用搜索优先结构：`/birds` 集中提供关键词搜索、目/科、
 栖息地、保护级别和居留类型筛选，物种详情在右侧抽屉内打开。
@@ -131,7 +132,8 @@ RBAC 管理页位于 `/admin/rbac`，路由守卫要求 `admin.rbac.manage` 权�
 旧地址 `/profile`、`/diary`、`/leaderboard` 分别重定向到上述新页面。
 
 搜索框旁还提供“拍照识别”按钮。上传图片后会调用 `/api/ai/identify`，
-显示最多 3 个 AI 候选；匹配本地物种时可以直接打开现有详情抽屉。
+显示最多 3 个物种候选、科级候选、知识事实和参考图片；匹配本地物种时可以直接打开现有详情抽屉。
+未收录物种会明确标记，不会错误跳转到其他图鉴。
 识别面板只接受 JPEG、PNG、WebP，大小上限为 10 MB。
 
 第一轮扩展还包含：
@@ -139,14 +141,17 @@ RBAC 管理页位于 `/admin/rbac`，路由守卫要求 `admin.rbac.manage` 权�
 - `/me` 创建观鸟清单，再跳到搜索页连续添加多个鸟种。
 - 观察记录可以附加 JPEG/PNG 照片。
 - AI 候选可以人工确认或标记结果不正确。
-- `/admin/catalog` 审核物种主图和模型映射。
+- `/admin/catalog` 审核物种主图、AI 类别映射并手动同步 1362 类目录。
+- 审核页顶部展示图片模型、对话模型和 AI 类别目录健康状态。
+- AI 未收录列表支持搜索、分页、状态筛选、收录进图鉴、忽略和恢复。
+- 登录用户可打开右下角“问问恋恋”，识图候选和鸟类详情会自动带入当前物种上下文。
 
 开发代理同时代理 `/api` 与 `/uploads`，确保上传照片可直接显示。
 
 历史页 API 层还负责：
 
 - **地址统一拼接**：换后端只改一个地方；
-- **`credentials: 'include'`**：跨源时 Cookie 才会带上，否则后端永远认为你没登录；
+- **Authorization Bearer Token**：每个受保护请求自动附带；
 - **错误归类**：给错误对象挂上 `status` / `unauthorized` / `network`，页面能区分
   "未登录"和"后端没起来"；
 - **兜底拦截器**：万一还有漏网的 `fetch('/api/...')`，会被自动改写到配置的后端地址，
@@ -161,6 +166,16 @@ node tools/verify.mjs
 ```
 
 会检查 Vue 工程依赖、路由和 API 客户端、旧知识页与静态资源是否保留；Vue 单文件组件再由 `npm run build` 编译校验。
+
+真实 AI 端到端检查需要后端和两个 sidecar 已经启动：
+
+```powershell
+$env:QIMO_SMOKE_USERNAME = "admin"
+$env:QIMO_SMOKE_PASSWORD = "你的密码"
+$env:QIMO_SMOKE_IMAGE = "C:\path\to\bird.jpg"
+$env:QIMO_SMOKE_CHAT = "1" # 可选，会额外等待一次 Qwen 问答
+npm run smoke:ai
+```
 
 ---
 

@@ -42,7 +42,7 @@ public class BirdAiService {
             ObjectMapper objectMapper,
             AiFeedbackService feedbackService,
             @Value("${app.ai.enabled:true}") boolean enabled,
-            @Value("${app.ai.base-url:http://127.0.0.1:8001}") String baseUrl,
+            @Value("${app.ai.image-base-url:http://127.0.0.1:8100}") String baseUrl,
             @Value("${app.ai.connect-timeout-ms:2000}") int connectTimeout,
             @Value("${app.ai.read-timeout-ms:10000}") int readTimeout,
             @Value("${app.ai.max-file-size:10485760}") long maxFileSize) {
@@ -85,6 +85,42 @@ public class BirdAiService {
             throw new AiServiceException(readSidecarError(exception), exception);
         } catch (IOException exception) {
             throw new IllegalArgumentException("无法读取上传图片");
+        }
+    }
+
+    public List<AiClassRecord> fetchClassCatalog() {
+        if (!enabled) {
+            throw new AiServiceException("AI 识别功能未启用");
+        }
+        try {
+            String raw = restTemplate.getForObject(baseUrl + "/api/ai/classes", String.class);
+            Map body = raw == null || raw.isBlank() ? Map.of() : objectMapper.readValue(raw, Map.class);
+            if (!Boolean.TRUE.equals(body.get("success"))) {
+                throw new AiServiceException("AI 类别目录尚未就绪");
+            }
+            List<AiClassRecord> records = new ArrayList<>();
+            for (Map item : listOfMaps(body.get("data"))) {
+                Integer index = (int) number(item.get("idx"));
+                String scientificName = string(
+                        item.getOrDefault("sci", item.get("class_name")), "");
+                if (scientificName.isBlank()) {
+                    continue;
+                }
+                records.add(new AiClassRecord(
+                        index,
+                        string(item.get("class_name"), scientificName),
+                        scientificName,
+                        string(item.get("zh"), scientificName.replace('_', ' ')),
+                        string(item.get("en"), scientificName.replace('_', ' ')),
+                        string(item.get("order"), ""),
+                        string(item.get("family"), ""),
+                        listOfStrings(item.get("aliases"))));
+            }
+            return records;
+        } catch (AiServiceException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            throw new AiServiceException("无法读取 AI 类别目录", exception);
         }
     }
 
@@ -178,6 +214,12 @@ public class BirdAiService {
                 break;
             }
         }
+        List<AiFamilyCandidate> familyCandidates = new ArrayList<>();
+        Set<String> seenFamilies = new HashSet<>();
+        addFamily(familyCandidates, seenFamilies, map(data.get("family_top1")));
+        for (Map raw : listOfMaps(data.get("family_top3"))) {
+            addFamily(familyCandidates, seenFamilies, raw);
+        }
         String status = string(data.get("status"), "unknown");
         String message = switch (status) {
             case "ok" -> "识别完成，请确认结果";
@@ -192,7 +234,27 @@ public class BirdAiService {
                 number(data.get("threshold")),
                 (int) number(data.get("latency_ms")),
                 Boolean.TRUE.equals(data.get("is_multi")),
-                candidates);
+                candidates,
+                familyCandidates,
+                listOfStrings(data.get("knowledge_facts")),
+                listOfStrings(data.get("images")).stream()
+                        .map(this::publicReferenceImage)
+                        .toList());
+    }
+
+    private void addFamily(
+            List<AiFamilyCandidate> families,
+            Set<String> seen,
+            Map raw) {
+        String family = string(raw.get("family"), "");
+        if (family.isBlank() || !seen.add(family)) {
+            return;
+        }
+        families.add(new AiFamilyCandidate(
+                family,
+                number(raw.get("prob")),
+                string(raw.get("best_species"), ""),
+                number(raw.get("best_prob"))));
     }
 
     private void addCandidate(
@@ -242,6 +304,27 @@ public class BirdAiService {
     @SuppressWarnings("unchecked")
     private List<Map> listOfMaps(Object value) {
         return value instanceof List ? (List<Map>) value : List.of();
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<String> listOfStrings(Object value) {
+        if (!(value instanceof List<?> list)) {
+            return List.of();
+        }
+        return list.stream()
+                .filter(item -> item != null && !String.valueOf(item).isBlank())
+                .map(String::valueOf)
+                .toList();
+    }
+
+    private String publicReferenceImage(String path) {
+        if (path.startsWith("http://") || path.startsWith("https://")) {
+            return path;
+        }
+        String relative = path.startsWith("images/")
+                ? path.substring("images/".length())
+                : path;
+        return "/api/ai/reference-images/" + relative.replace('\\', '/');
     }
 
     private String string(Object value, String fallback) {

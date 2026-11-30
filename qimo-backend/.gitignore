@@ -14,6 +14,7 @@ logs/
 # 本地覆盖配置：数据库密码、CORS 来源这类东西不要提交
 src/main/resources/application-local.properties
 application-local.properties
+.env
 
 # 系统
 .DS_Store

@@ -10,6 +10,9 @@ public record RbacRoleResponse(
         boolean builtIn,
         boolean rootRole,
         boolean defaultRole,
+        String status,
+        String dataScope,
         int userCount,
-        List<Integer> permissionIds) {
+        List<Integer> permissionIds,
+        List<Integer> dataScopeDepartmentIds) {
 }

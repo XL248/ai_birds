@@ -1,6 +1,7 @@
 package com.eco.bird.admincatalog;
 
 import com.eco.bird.ai.BirdAiService;
+import com.eco.bird.ai.AiCatalogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,6 +22,8 @@ import java.util.Map;
 public class AdminCatalogController {
     private final AdminCatalogService catalogService;
     private final BirdAiService birdAiService;
+    private final AiCatalogService aiCatalogService;
+    private final AiCatalogReviewService reviewService;
 
     @GetMapping("/species")
     public ResponseEntity<?> species(
@@ -29,7 +32,8 @@ public class AdminCatalogController {
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "items", catalogService.list(q, missingImage),
-                "modelAvailable", !birdAiService.modelScientificNames().isEmpty()));
+                "modelAvailable", !birdAiService.modelScientificNames().isEmpty(),
+                "aiCatalog", aiCatalogService.stats()));
     }
 
     @PostMapping("/species/{id}/image")
@@ -41,5 +45,45 @@ public class AdminCatalogController {
                 "success", true,
                 "message", "物种主图已更新",
                 "url", url));
+    }
+
+    @GetMapping("/ai-classes")
+    public ResponseEntity<?> aiClasses(
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "PENDING") String status,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "15") int size) {
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "page", reviewService.list(q, status, page, size)));
+    }
+
+    @PostMapping("/ai-classes/{id}/import")
+    public ResponseEntity<?> importAiClass(@PathVariable Integer id) {
+        AiCatalogReviewResult result = reviewService.importSpecies(id);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", result.message(),
+                "result", result));
+    }
+
+    @PostMapping("/ai-classes/{id}/ignore")
+    public ResponseEntity<?> ignoreAiClass(
+            @PathVariable Integer id,
+            @RequestParam(required = false) String note) {
+        AiCatalogReviewResult result = reviewService.ignore(id, note);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", result.message(),
+                "result", result));
+    }
+
+    @PostMapping("/ai-classes/{id}/restore")
+    public ResponseEntity<?> restoreAiClass(@PathVariable Integer id) {
+        AiCatalogReviewResult result = reviewService.restore(id);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", result.message(),
+                "result", result));
     }
 }

@@ -7,5 +7,7 @@ public record RbacRole(
         String description,
         boolean builtIn,
         boolean rootRole,
-        boolean defaultRole) {
+        boolean defaultRole,
+        String status,
+        String dataScope) {
 }

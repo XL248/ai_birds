@@ -59,7 +59,9 @@ npm run dev
 登录后从右上角用户菜单进入“权限分配”，或直接访问
 `http://127.0.0.1:5173/admin/rbac`。
 
-权限模型为 `用户 -> 角色 -> 权限点`。前端菜单和路由按权限显隐，
+权限模型为 `用户 -> 角色 -> 权限点`，并扩展 `用户 -> 部门`、`角色 -> 数据范围`、
+`权限 -> 依赖权限` 和 `权限包 -> 权限点`。所有授权变更写入审计日志。
+前端菜单和路由按权限显隐，
 后端 `/api/admin/**` 按 `admin.console.access` 统一放行，再校验具体权限点。
 根角色、默认角色均由数据库标记驱动，可创建自定义角色和权限；系统只强制保留
 至少一个拥有 `admin.rbac.manage` 的账号，不再写死管理员角色名称。
@@ -87,24 +89,57 @@ npm run dev
 AI 模型作为独立 sidecar 运行：
 
 ```powershell
-.\scripts\start-ai.ps1 `
-  -AiRoot "C:\Users\Fang_Tang\Downloads\AI\AI" `
-  -Python "C:\path\to\python.exe"
+.\scripts\start-ai.ps1
 ```
 
-Spring Boot 默认通过 `http://127.0.0.1:8001` 访问 sidecar。
+脚本默认使用 `D:\birdAI\imageAI`、`D:\birdAI\.venv-image` 和端口 `8100`。
+Spring Boot 默认通过 `http://127.0.0.1:8100` 访问 sidecar。
 模型服务不对外公开，图片只用于本次推理，不保存原图。
 
 第一轮扩展已完成：
 
+- Qwen2.5 + LoRA 对话服务，支持“问问恋恋”和物种上下文追问。
 - 一次观鸟可创建清单并记录多个鸟种。
 - 观察记录支持附加照片。
 - AI 候选支持人工确认和错误反馈。
+- 图片模型覆盖 1362 类，提供物种、科级候选和知识事实。
+- AI 类别目录同步到 `ai_class_catalog`，当前匹配 87 个精选图鉴物种。
 - 管理员可审核物种主图和模型类别映射。
 - 上传图片通过 `/uploads` 同源代理展示。
 
+对话服务单独启动：
+
+```powershell
+.\scripts\start-ai-chat.ps1
+```
+
+默认端口为 `8101`。CPU 模式首次回答通常需要 10–40 秒；如后续换成 CUDA 版
+PyTorch 会明显加快。
+
+第四阶段补充了 AI 运维与审核闭环：
+
+- `/admin/catalog` 顶部显示图片模型、对话模型和类别目录健康状态。
+- 1362 个 AI 类别可按待审核、已忽略、已映射、本次收录筛选。
+- 未收录类别可“收录进图鉴”或“忽略”，收录后自动创建物种并重新建立模型映射。
+- 鸟类对话增加每用户滑动窗口限流，超过限制返回 HTTP `429` 和 `Retry-After`。
+- 启动前运行环境自检：
+
+```powershell
+.\scripts\check-bird-ai.ps1 -RequireBackend
+```
+
+- 登录后可运行真实 AI 端到端检查，设置 `QIMO_SMOKE_CHAT=1` 会额外测试 Qwen 问答：
+
+```powershell
+cd .\qimo-frontend
+$env:QIMO_SMOKE_USERNAME = "admin"
+$env:QIMO_SMOKE_PASSWORD = "你的密码"
+$env:QIMO_SMOKE_IMAGE = "C:\path\to\bird.jpg"
+npm run smoke:ai
+```
+
 Vite 会把 `/api/**` 反向代理到 `http://localhost:8080`。
-浏览器眼里前后端同源，所以 Session Cookie 完全不用额外配置——**先用这个把链路跑通**。
+登录后前端使用 `Authorization: Bearer <access-token>`，并通过 Refresh Token 自动续签。
 
 ---
 
@@ -115,9 +150,9 @@ Vite 会把 `/api/**` 反向代理到 `http://localhost:8080`。
 | 文件 | 改动 |
 |---|---|
 | `src/main/java/com/eco/bird/qidong.java` | 去掉"启动完自动打开浏览器跳 main.html"；改为打印接口地址 |
-| `src/main/java/com/eco/bird/config/CorsConfig.java` | **新增**：`/api/**` 跨源配置，来源可配、允许携带 Cookie |
+| `src/main/java/com/eco/bird/config/CorsConfig.java` | `/api/**` 跨源配置，JWT 通过 Authorization 请求头传递 |
 | `src/main/java/com/eco/bird/config/WebMvcConfiguration.java` | **新增**：`/` → 302 `/api/health`（原来根路径是静态首页） |
-| `src/main/java/com/eco/bird/config/SessionConfig.java` | **改写**：清掉一个从未生效的 `connect.sid` 改名 Bean，注明真相 |
+| `src/main/java/com/eco/bird/auth/**` | **新增**：JWT 双令牌、邮箱验证码、图形验证码、限流和会话撤销 |
 | `src/main/java/com/eco/bird/controller/HealthController.java` | **新增**：`/api/health` 存活探针 |
 | `src/main/java/com/eco/bird/service/SocialService.java` | **改写**：补完 `getLeaderboard()`（原来恒返回空数组） |
 | `src/main/java/com/eco/bird/dto/LeaderboardDTO.java` | **改写**：字段名对齐前端（`checkin_count` / `fav_count`） |
@@ -133,7 +168,7 @@ Vite 会把 `/api/**` 反向代理到 `http://localhost:8080`。
 | 文件 | 作用 |
 |---|---|
 | `config/api-base.js` | **后端地址的唯一入口**（留空 = 同源） |
-| `app/api.js` | 统一 API 客户端 `QIMO_API`（地址拼接 / 带 Cookie / 错误分类 / 兜底拦截器） |
+| `app/api.js` | 统一 API 客户端（地址拼接 / Bearer Token / 401 自动刷新 / 错误分类） |
 | `server.mjs` | 零依赖静态服务器 + `/api` 反向代理 |
 | `package.json` / `qimo.config.json` / `.gitignore` | 工程清单与本地配置 |
 | `tools/verify.mjs` | 自检脚本（21 项） |
@@ -175,7 +210,7 @@ Vite 会把 `/api/**` 反向代理到 `http://localhost:8080`。
 | 流程 | 结果 |
 |---|---|
 | 注册 → 登录 | ✅ 200，中文提示无乱码 |
-| **会话 Cookie 跨请求保持** | ✅ `GET /api/auth/me` → `{"loggedIn":true,"username":"..."}` |
+| **JWT 跨请求鉴权** | ✅ `GET /api/auth/me` 携带 Bearer Token → `{"loggedIn":true,...}` |
 | 用户资料 | ✅ 返回 id / username / createdAt |
 | 打卡 → 查状态 → 列列表 | ✅ `checkedIn` 由 false 变 true，鸟名"杜鹃属"存取均正确 |
 | 收藏 → 查状态 → 列列表 | ✅ `favorited=true` |
@@ -211,9 +246,7 @@ Vite 会把 `/api/**` 反向代理到 `http://localhost:8080`。
 2. **`LeaderboardDTO` 字段名与前端对不上**——后端发 `checkinCount`，前端读 `checkin_count`，
    所以就算 bug 1 修好了，那一列仍然空白。
 
-另外实测发现 **Cookie 名是 `JSESSIONID` 而不是 `connect.sid`**：`pom.xml` 里只有
-`spring-session-core`（接口层，不接管会话），`SessionConfig` 里那个改名 Bean 从未生效。
-已清掉并写进后端 README 第 8 节。
+认证已改为 Access Token + Refresh Token；后端不依赖 Servlet Session，重启后未过期令牌仍可恢复登录。
 
 ---
 
@@ -228,10 +261,7 @@ Vite 会把 `/api/**` 反向代理到 `http://localhost:8080`。
 | 前后端不同域 | `defaultBase = 'http://你的后端:8080'`，并同步改后端 `app.cors.allowed-origins` |
 | 临时换个后端演示 | 浏览器控制台 `localStorage.setItem('QIMO_API_BASE','http://192.168.1.8:8080')` 后刷新 |
 
-**跨源时还有一个坑**：后端登录态走 Cookie，真跨域部署必须
-`server.servlet.session.cookie.same-site=none` + `cookie.secure=true`，而且**整个链路要 HTTPS**
-（`SameSite=None` 配 HTTP 会被浏览器直接丢掉，症状是"登录说成功，下一个请求又说未登录"）。
-所以生产环境建议走同域反向代理。详见 `qimo-frontend/README.md` 第 5 节。
+跨源部署时，后端 CORS 必须允许前端来源和 `Authorization` 请求头；不再需要跨站 Cookie 配置。
 
 ---
 

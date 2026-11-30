@@ -6,5 +6,7 @@ public record RbacPermission(
         String name,
         String module,
         String description,
-        boolean builtIn) {
+        boolean builtIn,
+        String status,
+        String riskLevel) {
 }

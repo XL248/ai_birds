@@ -25,6 +25,9 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
     @Value("${app.upload-dir:uploads}")
     private String uploadDir;
 
+    @Value("${app.ai.reference-image-dir:D:/birdAI/imageAI/deliverables/images}")
+    private String aiReferenceImageDir;
+
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
         // 根路径指向健康检查，让"后端是否活着"有一个一眼可看的入口
@@ -38,5 +41,12 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
             location += "/";
         }
         registry.addResourceHandler("/uploads/**").addResourceLocations(location);
+
+        String aiLocation = Path.of(aiReferenceImageDir).toAbsolutePath().normalize().toUri().toString();
+        if (!aiLocation.endsWith("/")) {
+            aiLocation += "/";
+        }
+        registry.addResourceHandler("/api/ai/reference-images/**")
+                .addResourceLocations(aiLocation);
     }
 }

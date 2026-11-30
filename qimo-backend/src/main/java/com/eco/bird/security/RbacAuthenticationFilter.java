@@ -1,17 +1,19 @@
 package com.eco.bird.security;
 
-import com.eco.bird.rbac.application.RbacService;
+import com.eco.bird.rbac.application.RbacAuthorizationCache;
 import com.eco.bird.rbac.domain.EffectiveAuthorization;
+import com.eco.bird.auth.application.JwtTokenService;
+import com.eco.bird.auth.domain.AccessTokenClaims;
+import com.eco.bird.auth.infrastructure.persistence.AuthSessionMapper;
+import com.eco.bird.mapper.UserMapper;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -27,38 +29,44 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class RbacAuthenticationFilter extends OncePerRequestFilter {
-    private final RbacService rbacService;
+    private final RbacAuthorizationCache authorizationCache;
+    private final JwtTokenService jwtTokenService;
+    private final AuthSessionMapper sessionMapper;
+    private final UserMapper userMapper;
 
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
-        Authentication existing = SecurityContextHolder.getContext().getAuthentication();
-        if (existing != null && existing.isAuthenticated()
-                && !(existing instanceof AnonymousAuthenticationToken)) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        HttpSession session = request.getSession(false);
-        Object sessionUserId = session == null ? null : session.getAttribute("userId");
-        if (sessionUserId instanceof Number number) {
-            Integer userId = number.intValue();
-            String username = String.valueOf(session.getAttribute("username"));
+        String authorizationHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (authorizationHeader != null
+                && authorizationHeader.regionMatches(true, 0, "Bearer ", 0, 7)) {
             try {
-                EffectiveAuthorization authorization =
-                        rbacService.effectiveAuthorization(userId);
+                AccessTokenClaims claims = jwtTokenService.validateAccessToken(
+                        authorizationHeader.substring(7).strip());
+                if (sessionMapper.isActive(claims.sessionId(), claims.userId()) == 0
+                        || userMapper.countActiveById(claims.userId()) == 0) {
+                    SecurityContextHolder.clearContext();
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+                EffectiveAuthorization effectiveAuthorization =
+                        authorizationCache.load(claims.userId());
                 List<SimpleGrantedAuthority> authorities = new ArrayList<>();
-                authorization.roles().stream()
+                effectiveAuthorization.roles().stream()
                         .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
                         .forEach(authorities::add);
-                authorization.permissions().stream()
+                effectiveAuthorization.permissions().stream()
                         .map(SimpleGrantedAuthority::new)
                         .forEach(authorities::add);
 
                 RbacPrincipal principal = new RbacPrincipal(
-                        userId, username, authorization.roles(), authorization.permissions());
+                        claims.userId(),
+                        claims.username(),
+                        claims.sessionId(),
+                        effectiveAuthorization.roles(),
+                        effectiveAuthorization.permissions());
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(principal, null, authorities);
                 authentication.setDetails(
@@ -67,8 +75,7 @@ public class RbacAuthenticationFilter extends OncePerRequestFilter {
                 context.setAuthentication(authentication);
                 SecurityContextHolder.setContext(context);
             } catch (RuntimeException exception) {
-                log.warn("Unable to load RBAC authorization for user {}: {}",
-                        userId, exception.getMessage());
+                log.debug("JWT authentication skipped: {}", exception.getMessage());
                 SecurityContextHolder.clearContext();
             }
         }

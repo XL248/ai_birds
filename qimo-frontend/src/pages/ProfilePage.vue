@@ -130,6 +130,8 @@ async function changePassword() {
     const result = await api.put('/api/user/password', { oldPassword: passwordForm.value.oldPassword, newPassword: passwordForm.value.newPassword })
     success.value = result.message || '密码已更新。'
     passwordForm.value = { oldPassword: '', newPassword: '', confirm: '' }
+    session.clearSession()
+    session.openAuth('login')
   } catch (passwordError) {
     error.value = passwordError.message
   } finally {

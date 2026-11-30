@@ -12,6 +12,8 @@ public class User {
     private Integer id;
     private String username;
     private String password;
+    private String email;
+    private String status;
     private String nickname;
     private String bio;
     private String avatar;
@@ -21,4 +23,8 @@ public class User {
     private LocalDateTime createdAt;
     @TableField(value = "updated_at", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updatedAt;
+    @TableField("last_login_time")
+    private LocalDateTime lastLoginTime;
+    @TableField("password_changed_at")
+    private LocalDateTime passwordChangedAt;
 }

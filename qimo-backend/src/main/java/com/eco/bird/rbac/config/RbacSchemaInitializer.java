@@ -26,11 +26,42 @@ public class RbacSchemaInitializer implements ApplicationRunner {
         try (Connection connection = dataSource.getConnection()) {
             ScriptUtils.executeSqlScript(connection, new ClassPathResource("rbac.sql"));
             migrateFlexibleRbac();
+            migrateAdvancedRbac();
+            ScriptUtils.executeSqlScript(
+                    connection,
+                    new ClassPathResource("rbac_advanced.sql"));
+            jdbc.update("""
+                    INSERT IGNORE INTO sys_role_permission (role_id, permission_id)
+                    SELECT r.id, p.id
+                    FROM sys_role r CROSS JOIN sys_permission p
+                    WHERE r.root_role = 1
+                    """);
             log.info("RBAC schema and baseline data are ready");
         } catch (Exception exception) {
             // Keep the health endpoint available when the database is offline.
             log.warn("RBAC initialization skipped: {}", exception.getMessage());
         }
+    }
+
+    private void migrateAdvancedRbac() {
+        ensureColumn("sys_role", "status",
+                "ALTER TABLE sys_role ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' AFTER default_role");
+        ensureColumn("sys_role", "data_scope",
+                "ALTER TABLE sys_role ADD COLUMN data_scope VARCHAR(30) NOT NULL DEFAULT 'SELF' AFTER status");
+        ensureColumn("sys_permission", "status",
+                "ALTER TABLE sys_permission ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' AFTER built_in");
+        ensureColumn("sys_permission", "risk_level",
+                "ALTER TABLE sys_permission ADD COLUMN risk_level VARCHAR(20) NOT NULL DEFAULT 'LOW' AFTER status");
+        jdbc.update("UPDATE sys_role SET status = 'ACTIVE' WHERE status IS NULL OR status = ''");
+        jdbc.update("UPDATE sys_permission SET status = 'ACTIVE' WHERE status IS NULL OR status = ''");
+        jdbc.update("""
+                UPDATE sys_permission SET risk_level = 'HIGH'
+                WHERE code = 'admin.rbac.manage'
+                """);
+        jdbc.update("""
+                UPDATE sys_permission SET risk_level = 'MEDIUM'
+                WHERE code IN ('admin.console.access', 'bird.catalog.manage')
+                """);
     }
 
     private void migrateFlexibleRbac() {
@@ -48,7 +79,7 @@ public class RbacSchemaInitializer implements ApplicationRunner {
                   'user.profile.read','user.profile.update','user.password.update',
                   'social.checkin.read','social.checkin','social.favorite.read','social.favorite',
                   'social.comment.create','social.diary.create','social.achievements.read',
-                  'ai.identify','bird.catalog.manage','admin.console.access',
+                  'ai.identify','ai.chat','bird.catalog.manage','admin.console.access',
                   'admin.user.read','admin.rbac.manage'
                 )
                 """);

@@ -5,5 +5,9 @@ import java.util.List;
 public record RbacOverviewResponse(
         List<RbacRoleResponse> roles,
         List<RbacPermissionGroupResponse> permissionGroups,
-        List<RbacUserResponse> users) {
+        List<RbacPermissionPackageResponse> permissionPackages,
+        List<RbacPermissionDependencyResponse> permissionDependencies,
+        List<RbacDepartmentResponse> departments,
+        List<RbacUserResponse> users,
+        List<RbacAuditLogResponse> auditLogs) {
 }

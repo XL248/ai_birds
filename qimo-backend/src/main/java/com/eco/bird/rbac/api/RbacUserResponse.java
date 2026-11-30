@@ -6,6 +6,9 @@ public record RbacUserResponse(
         Integer id,
         String username,
         String nickname,
+        String email,
+        String status,
         List<Integer> roleIds,
-        List<String> roleCodes) {
+        List<String> roleCodes,
+        List<Integer> departmentIds) {
 }

@@ -65,7 +65,8 @@ INSERT INTO sys_permission (code, name, module, description, sort_order) VALUES
   ('social.diary.create', '发布观鸟日记', '社区互动', '发布公开观鸟日记', 90),
   ('social.achievements.read', '查看成就', '社区互动', '查看个人成就徽章', 100),
   ('ai.identify', '使用 AI 鸟类识别', '智能识别', '上传图片识别鸟类候选', 105),
-  ('bird.catalog.manage', '管理鸟类图鉴', '数据管理', '审核物种图片和模型映射', 106),
+  ('ai.chat', '使用鸟类知识问答', '智能识别', '询问鸟类知识并继续上下文对话', 106),
+  ('bird.catalog.manage', '管理鸟类图鉴', '数据管理', '审核物种图片和模型映射', 107),
   ('admin.console.access', '进入管理后台', '系统管理', '校验管理员后台访问权限', 110),
   ('admin.user.read', '查看用户授权', '权限管理', '查看用户及其角色', 120),
   ('admin.rbac.manage', '管理角色权限', '权限管理', '分配用户角色和角色权限', 130)
@@ -89,7 +90,8 @@ JOIN sys_permission p ON p.code IN (
   'social.comment.create',
   'social.diary.create',
   'social.achievements.read',
-  'ai.identify'
+  'ai.identify',
+  'ai.chat'
 )
 WHERE r.code = 'USER';
 

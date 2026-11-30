@@ -6,12 +6,13 @@ import com.eco.bird.dto.ObservationDTO;
 import com.eco.bird.dto.ObservationSessionDTO;
 import com.eco.bird.entity.Diary;
 import com.eco.bird.entity.Favorite;
+import com.eco.bird.security.CurrentUserProvider;
 import com.eco.bird.service.ObservationService;
 import com.eco.bird.service.SocialService;
-import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -26,9 +27,10 @@ public class SocialController {
 
     private final SocialService socialService;
     private final ObservationService observationService;
+    private final CurrentUserProvider currentUserProvider;
 
-    private Integer getUserId(HttpSession session) {
-        return (Integer) session.getAttribute("userId");
+    private Integer userId(Authentication authentication) {
+        return authentication == null ? null : currentUserProvider.requireUserId(authentication);
     }
 
     // ========== 观察记录 ==========
@@ -36,8 +38,8 @@ public class SocialController {
     @PreAuthorize("hasAuthority('social.checkin')")
     public ResponseEntity<Map<String, Object>> addObservation(
             @RequestBody Map<String, Object> body,
-            HttpSession session) {
-        Integer userId = getUserId(session);
+            Authentication authentication) {
+        Integer userId = userId(authentication);
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
@@ -71,8 +73,8 @@ public class SocialController {
     @PreAuthorize("hasAuthority('social.checkin')")
     public ResponseEntity<Map<String, Object>> createSession(
             @RequestBody Map<String, Object> body,
-            HttpSession session) {
-        Integer userId = getUserId(session);
+            Authentication authentication) {
+        Integer userId = userId(authentication);
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
@@ -95,8 +97,8 @@ public class SocialController {
 
     @GetMapping("/sessions")
     @PreAuthorize("hasAuthority('social.checkin.read')")
-    public ResponseEntity<Map<String, Object>> sessions(HttpSession session) {
-        Integer userId = getUserId(session);
+    public ResponseEntity<Map<String, Object>> sessions(Authentication authentication) {
+        Integer userId = userId(authentication);
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
@@ -109,8 +111,8 @@ public class SocialController {
 
     @GetMapping("/observations")
     @PreAuthorize("hasAuthority('social.checkin.read')")
-    public ResponseEntity<Map<String, Object>> observations(HttpSession session) {
-        Integer userId = getUserId(session);
+    public ResponseEntity<Map<String, Object>> observations(Authentication authentication) {
+        Integer userId = userId(authentication);
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
@@ -126,8 +128,8 @@ public class SocialController {
     @PreAuthorize("hasAuthority('social.checkin')")
     public ResponseEntity<Map<String, Object>> deleteObservation(
             @PathVariable Long id,
-            HttpSession session) {
-        Integer userId = getUserId(session);
+            Authentication authentication) {
+        Integer userId = userId(authentication);
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
@@ -140,8 +142,10 @@ public class SocialController {
     // Legacy checkin endpoints retained for old static pages.
     @PostMapping("/checkin")
     @PreAuthorize("hasAuthority('social.checkin')")
-    public ResponseEntity<Map<String, Object>> checkin(@RequestBody Map<String, String> body, HttpSession session) {
-        Integer userId = getUserId(session);
+    public ResponseEntity<Map<String, Object>> checkin(
+            @RequestBody Map<String, String> body,
+            Authentication authentication) {
+        Integer userId = userId(authentication);
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
@@ -159,8 +163,10 @@ public class SocialController {
 
     @DeleteMapping("/checkin")
     @PreAuthorize("hasAuthority('social.checkin')")
-    public ResponseEntity<Map<String, Object>> cancelCheckin(@RequestBody Map<String, String> body, HttpSession session) {
-        Integer userId = getUserId(session);
+    public ResponseEntity<Map<String, Object>> cancelCheckin(
+            @RequestBody Map<String, String> body,
+            Authentication authentication) {
+        Integer userId = userId(authentication);
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
@@ -172,8 +178,8 @@ public class SocialController {
 
     @GetMapping("/checkins")
     @PreAuthorize("hasAuthority('social.checkin.read')")
-    public ResponseEntity<Map<String, Object>> checkins(HttpSession session) {
-        Integer userId = getUserId(session);
+    public ResponseEntity<Map<String, Object>> checkins(Authentication authentication) {
+        Integer userId = userId(authentication);
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
@@ -190,8 +196,8 @@ public class SocialController {
     public ResponseEntity<Map<String, Object>> birdStatus(
             @RequestParam(required = false) Integer speciesId,
             @RequestParam(required = false) String birdName,
-            HttpSession session) {
-        Integer userId = getUserId(session);
+            Authentication authentication) {
+        Integer userId = userId(authentication);
         Map<String, Object> observationStatus =
                 observationService.status(userId, speciesId, birdName);
         if (userId == null) {
@@ -209,8 +215,10 @@ public class SocialController {
     // ========== 收藏 ==========
     @PostMapping("/favorite")
     @PreAuthorize("hasAuthority('social.favorite')")
-    public ResponseEntity<Map<String, Object>> favorite(@RequestBody Map<String, String> body, HttpSession session) {
-        Integer userId = getUserId(session);
+    public ResponseEntity<Map<String, Object>> favorite(
+            @RequestBody Map<String, String> body,
+            Authentication authentication) {
+        Integer userId = userId(authentication);
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
@@ -224,8 +232,10 @@ public class SocialController {
 
     @DeleteMapping("/favorite")
     @PreAuthorize("hasAuthority('social.favorite')")
-    public ResponseEntity<Map<String, Object>> cancelFavorite(@RequestBody Map<String, String> body, HttpSession session) {
-        Integer userId = getUserId(session);
+    public ResponseEntity<Map<String, Object>> cancelFavorite(
+            @RequestBody Map<String, String> body,
+            Authentication authentication) {
+        Integer userId = userId(authentication);
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
@@ -236,8 +246,8 @@ public class SocialController {
 
     @GetMapping("/favorites")
     @PreAuthorize("hasAuthority('social.favorite.read')")
-    public ResponseEntity<Map<String, Object>> favorites(HttpSession session) {
-        Integer userId = getUserId(session);
+    public ResponseEntity<Map<String, Object>> favorites(Authentication authentication) {
+        Integer userId = userId(authentication);
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
@@ -255,8 +265,10 @@ public class SocialController {
 
     @PostMapping("/comment")
     @PreAuthorize("hasAuthority('social.comment.create')")
-    public ResponseEntity<Map<String, Object>> comment(@RequestBody Map<String, String> body, HttpSession session) {
-        Integer userId = getUserId(session);
+    public ResponseEntity<Map<String, Object>> comment(
+            @RequestBody Map<String, String> body,
+            Authentication authentication) {
+        Integer userId = userId(authentication);
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
@@ -275,8 +287,10 @@ public class SocialController {
     // ========== 日记 ==========
     @PostMapping("/diary")
     @PreAuthorize("hasAuthority('social.diary.create')")
-    public ResponseEntity<Map<String, Object>> addDiary(@RequestBody Map<String, String> body, HttpSession session) {
-        Integer userId = getUserId(session);
+    public ResponseEntity<Map<String, Object>> addDiary(
+            @RequestBody Map<String, String> body,
+            Authentication authentication) {
+        Integer userId = userId(authentication);
         if (userId == null) {
             return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
         }
@@ -318,8 +332,8 @@ public class SocialController {
     // ========== 成就 ==========
     @GetMapping("/achievements")
     @PreAuthorize("hasAuthority('social.achievements.read')")
-    public ResponseEntity<Map<String, Object>> achievements(HttpSession session) {
-        Integer userId = getUserId(session);
+    public ResponseEntity<Map<String, Object>> achievements(Authentication authentication) {
+        Integer userId = userId(authentication);
         if (userId == null) {
             return ResponseEntity.ok(Map.of("success", true, "badges", new ArrayList<>()));
         }

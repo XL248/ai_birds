@@ -14,9 +14,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  *
  * <p>这里用的是<b>精确来源</b>而不是通配符 {@code *}，原因有两个：
  * <ol>
- *   <li>{@code Access-Control-Allow-Origin: *} 与 {@code allowCredentials(true)}
- *       在规范里是互斥的，浏览器会直接拒绝带 Cookie 的请求；</li>
- *   <li>本项目登录态走 HttpSession + Cookie，必须 allow-credentials 才拿得到。</li>
+ *   <li>精确来源便于把本地开发端口和正式域名限定在明确白名单内；</li>
+ *   <li>登录态使用 Authorization Bearer Token，不依赖跨站 Cookie。</li>
  * </ol>
  *
  * <p>来源列表在 {@code application.properties} 里改：
@@ -47,8 +46,8 @@ public class CorsConfig implements WebMvcConfigurer {
                 // 项目里用了 GET / POST / PUT / DELETE 四种方法
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
-                // 让浏览器把 JSESSIONID（或 connect.sid）带上来
-                .allowCredentials(true)
+                // JWT 走 Authorization 请求头，不需要跨站 Cookie。
+                .allowCredentials(false)
                 .maxAge(maxAge);
     }
 }

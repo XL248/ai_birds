@@ -5,5 +5,7 @@ public record RbacPermissionResponse(
         String code,
         String name,
         String description,
-        boolean builtIn) {
+        boolean builtIn,
+        String status,
+        String riskLevel) {
 }

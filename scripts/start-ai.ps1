@@ -1,19 +1,22 @@
 param(
-  [Parameter(Mandatory = $true)]
-  [string]$AiRoot,
-  [string]$Python = "python",
-  [int]$Port = 8001
+  [string]$AiRoot = "D:\birdAI\imageAI",
+  [string]$Python = "",
+  [int]$Port = 8100
 )
 
 $ErrorActionPreference = "Stop"
+if ([string]::IsNullOrWhiteSpace($Python)) {
+  $venvPython = Join-Path (Split-Path -Parent $AiRoot) ".venv-image\Scripts\python.exe"
+  $Python = if (Test-Path -LiteralPath $venvPython) { $venvPython } else { "python" }
+}
 $serveModule = Join-Path $AiRoot "src\birdai\serve.py"
 if (-not (Test-Path -LiteralPath $serveModule)) {
-  throw "未找到 AI 模型目录：$AiRoot"
+  throw "AI model directory not found: $AiRoot"
 }
 
 $env:PYTHONPATH = Join-Path $AiRoot "src"
 $env:PYTHONIOENCODING = "utf-8"
 Set-Location -LiteralPath $AiRoot
 
-Write-Host "启动鸟类识别 sidecar：http://127.0.0.1:$Port"
+Write-Host "Starting bird image sidecar: http://127.0.0.1:$Port"
 & $Python -u -m birdai.serve --host 127.0.0.1 --port $Port

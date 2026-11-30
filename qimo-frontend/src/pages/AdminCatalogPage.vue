@@ -1,6 +1,20 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { AlertCircle, Bird, CheckCircle2, ImagePlus, LoaderCircle, Search } from 'lucide-vue-next'
+import {
+  AlertCircle,
+  Bird,
+  BookPlus,
+  Bot,
+  CheckCircle2,
+  EyeOff,
+  ImagePlus,
+  LoaderCircle,
+  MessageCircle,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Server
+} from 'lucide-vue-next'
 import { api } from '../api.js'
 
 const items = ref([])
@@ -9,10 +23,30 @@ const missingImage = ref(false)
 const loading = ref(true)
 const uploading = ref(null)
 const modelAvailable = ref(false)
+const syncingCatalog = ref(false)
+const aiCatalog = ref({ total: 0, matched: 0, unmatched: 0, families: 0, orders: 0 })
 const error = ref('')
 const notice = ref('')
+const activeTab = ref('species')
+const aiHealth = ref(null)
+const healthLoading = ref(false)
+const healthError = ref('')
+const aiClasses = ref([])
+const aiClassesLoading = ref(false)
+const aiClassesError = ref('')
+const aiStatus = ref('PENDING')
+const aiQuery = ref('')
+const aiPage = ref(1)
+const aiSize = 10
+const aiTotal = ref(0)
+const aiTotalPages = ref(0)
+const aiActionBusy = ref(null)
 
-onMounted(load)
+onMounted(() => {
+  load()
+  loadHealth()
+  loadAiClasses()
+})
 
 async function load() {
   loading.value = true
@@ -25,10 +59,27 @@ async function load() {
     const result = await api.get(`/api/admin/catalog/species?${params}`)
     items.value = result.items || []
     modelAvailable.value = Boolean(result.modelAvailable)
+    aiCatalog.value = result.aiCatalog || aiCatalog.value
   } catch (loadError) {
     error.value = loadError.message || '物种数据加载失败。'
   } finally {
     loading.value = false
+  }
+}
+
+async function syncAiCatalog() {
+  syncingCatalog.value = true
+  error.value = ''
+  notice.value = ''
+  try {
+    const result = await api.post('/api/ai/catalog/sync', {})
+    aiCatalog.value = result.stats || aiCatalog.value
+    await Promise.all([load(), loadHealth(), loadAiClasses()])
+    notice.value = 'AI 类别目录已同步。'
+  } catch (syncError) {
+    error.value = syncError.message || 'AI 类别目录同步失败。'
+  } finally {
+    syncingCatalog.value = false
   }
 }
 
@@ -51,6 +102,81 @@ async function uploadImage(item, event) {
     event.target.value = ''
   }
 }
+
+async function loadHealth() {
+  healthLoading.value = true
+  healthError.value = ''
+  try {
+    aiHealth.value = await api.get('/api/ai/status')
+  } catch (requestError) {
+    healthError.value = requestError.message || 'AI 服务状态读取失败。'
+  } finally {
+    healthLoading.value = false
+  }
+}
+
+async function loadAiClasses() {
+  aiClassesLoading.value = true
+  aiClassesError.value = ''
+  const params = new URLSearchParams({
+    status: aiStatus.value,
+    page: String(aiPage.value),
+    size: String(aiSize)
+  })
+  if (aiQuery.value.trim()) params.set('q', aiQuery.value.trim())
+  try {
+    const result = await api.get(`/api/admin/catalog/ai-classes?${params}`)
+    const page = result.page || {}
+    aiClasses.value = page.items || []
+    aiTotal.value = page.total || 0
+    aiTotalPages.value = page.totalPages || 0
+  } catch (requestError) {
+    aiClassesError.value = requestError.message || 'AI 类别加载失败。'
+  } finally {
+    aiClassesLoading.value = false
+  }
+}
+
+function chooseAiStatus(status) {
+  aiStatus.value = status
+  aiPage.value = 1
+  loadAiClasses()
+}
+
+async function reviewAiClass(item, action) {
+  if (aiActionBusy.value) return
+  if (action === 'import'
+      && !window.confirm(`将“${item.commonName}”收录到鸟类图鉴？`)) return
+  aiActionBusy.value = `${item.id}:${action}`
+  error.value = ''
+  notice.value = ''
+  try {
+    const result = await api.post(
+      `/api/admin/catalog/ai-classes/${item.id}/${action}`,
+      {})
+    await Promise.all([load(), loadHealth(), loadAiClasses()])
+    notice.value = result.message || '审核状态已更新。'
+  } catch (requestError) {
+    error.value = requestError.message || '审核操作失败。'
+  } finally {
+    aiActionBusy.value = null
+  }
+}
+
+function changeAiPage(nextPage) {
+  if (nextPage < 1 || (aiTotalPages.value && nextPage > aiTotalPages.value)) return
+  aiPage.value = nextPage
+  loadAiClasses()
+}
+
+function statusLabel(status) {
+  return {
+    PENDING: '待审核',
+    IGNORED: '已忽略',
+    MATCHED: '已映射',
+    IMPORTED: '本次收录'
+  }[status] || status
+}
 </script>
 
 <template>
@@ -63,6 +189,47 @@ async function uploadImage(item, event) {
   </section>
 
   <section class="page-width admin-catalog-page">
+    <section class="ai-health-card">
+      <header>
+        <div>
+          <p class="eyebrow">AI SERVICE HEALTH</p>
+          <h2>模型服务状态</h2>
+        </div>
+        <button class="button button-outline health-refresh" type="button" :disabled="healthLoading" @click="loadHealth">
+          <RefreshCw :class="{ spin: healthLoading }" :size="14" />重新检查
+        </button>
+      </header>
+      <div v-if="aiHealth" class="ai-health-grid">
+        <article :class="{ online: aiHealth.image?.ready }">
+          <Server :size="18" />
+          <div><strong>图片识别</strong><span>{{ aiHealth.image?.ready ? '在线' : '离线' }}</span></div>
+          <small>{{ aiHealth.image?.sidecarStatus || aiHealth.image?.message || '状态未知' }}</small>
+        </article>
+        <article :class="{ online: aiHealth.chat?.ready }">
+          <MessageCircle :size="18" />
+          <div><strong>鸟类对话</strong><span>{{ aiHealth.chat?.ready ? '在线' : '离线' }}</span></div>
+          <small>{{ aiHealth.chat?.device?.toUpperCase() || 'CPU' }} · {{ aiHealth.chat?.busy ? '推理中' : '空闲' }}</small>
+        </article>
+        <article :class="{ online: aiHealth.catalog?.total }">
+          <Bot :size="18" />
+          <div><strong>类别目录</strong><span>{{ aiHealth.catalog?.total || 0 }} 类</span></div>
+          <small>已映射 {{ aiHealth.catalog?.matched || 0 }} · 待审核 {{ aiHealth.catalog?.pending || 0 }}</small>
+        </article>
+      </div>
+      <div v-else-if="!healthLoading" class="health-empty">暂时无法读取 AI 服务状态。</div>
+      <p v-if="healthError" class="health-error">{{ healthError }}</p>
+      <small v-if="aiHealth?.checkedAt" class="health-time">检查时间：{{ aiHealth.checkedAt }}</small>
+    </section>
+
+    <div class="admin-catalog-tabs">
+      <button type="button" :class="{ active: activeTab === 'species' }" @click="activeTab = 'species'">图鉴物种</button>
+      <button type="button" :class="{ active: activeTab === 'ai-classes' }" @click="activeTab = 'ai-classes'">
+        AI 未收录审核
+        <span v-if="aiCatalog.pending">{{ aiCatalog.pending }}</span>
+      </button>
+    </div>
+
+    <template v-if="activeTab === 'species'">
     <div class="admin-catalog-toolbar">
       <label><Search :size="16" /><input v-model="q" type="search" placeholder="搜索中文名、学名、目或科" @keyup.enter="load" /></label>
       <label class="missing-toggle"><input v-model="missingImage" type="checkbox" @change="load" /> 只看缺失主图</label>
@@ -70,10 +237,12 @@ async function uploadImage(item, event) {
     </div>
     <div class="catalog-status-row">
       <span :class="{ ok: modelAvailable }"><CheckCircle2 v-if="modelAvailable" :size="14" /><AlertCircle v-else :size="14" />{{ modelAvailable ? 'AI 模型类别映射可用' : 'AI sidecar 当前离线，映射状态暂不可用' }}</span>
+      <span v-if="aiCatalog.total" class="catalog-counts">AI {{ aiCatalog.total }} 类 · 已映射 {{ aiCatalog.matched }} · 未收录 {{ aiCatalog.unmatched }} · {{ aiCatalog.families }} 科</span>
       <strong>{{ items.length }} 个物种</strong>
+      <button class="button button-outline catalog-sync-button" type="button" :disabled="syncingCatalog || !modelAvailable" @click="syncAiCatalog">
+        <LoaderCircle v-if="syncingCatalog" class="spin" :size="14" />同步 AI 类别
+      </button>
     </div>
-    <p v-if="notice" class="inline-notice">{{ notice }}</p>
-    <p v-if="error" class="form-message is-error">{{ error }}</p>
     <div v-if="loading" class="loading-state"><LoaderCircle class="spin" :size="20" /> 正在读取物种数据…</div>
     <div v-else class="catalog-table">
       <article v-for="item in items" :key="item.id" class="catalog-admin-row">
@@ -97,18 +266,112 @@ async function uploadImage(item, event) {
         </label>
       </article>
     </div>
+    </template>
+
+    <template v-else>
+      <div class="admin-catalog-toolbar ai-review-toolbar">
+        <label><Search :size="16" /><input v-model="aiQuery" type="search" placeholder="搜索 AI 名称、学名、目或科" @keyup.enter="aiPage = 1; loadAiClasses()" /></label>
+        <select v-model="aiStatus" @change="chooseAiStatus(aiStatus)">
+          <option value="PENDING">待审核</option>
+          <option value="IGNORED">已忽略</option>
+          <option value="MATCHED">已映射</option>
+          <option value="IMPORTED">本次收录</option>
+          <option value="ALL">全部类别</option>
+        </select>
+        <button class="button button-primary" type="button" @click="aiPage = 1; loadAiClasses()">刷新列表</button>
+      </div>
+      <div class="catalog-status-row">
+        <span class="catalog-counts">AI 共 {{ aiCatalog.total || aiTotal }} 类 · 待审核 {{ aiCatalog.pending || 0 }} · 已忽略 {{ aiCatalog.ignored || 0 }}</span>
+        <strong>当前筛选 {{ aiTotal }} 条</strong>
+      </div>
+      <div v-if="aiClassesLoading" class="loading-state"><LoaderCircle class="spin" :size="20" /> 正在读取 AI 类别…</div>
+      <p v-else-if="aiClassesError" class="form-message is-error">{{ aiClassesError }}</p>
+      <div v-else-if="!aiClasses.length" class="ai-review-empty">
+        <CheckCircle2 :size="24" />
+        <strong>当前筛选下没有待处理类别</strong>
+        <span>可以切换状态查看已忽略、已映射或本次收录的数据。</span>
+      </div>
+      <div v-else class="ai-review-list">
+        <article v-for="item in aiClasses" :key="item.id" class="ai-review-row">
+          <div class="ai-review-copy">
+            <p>{{ item.orderName || '分类待确认' }} · {{ item.familyName || '科待确认' }}</p>
+            <h2>{{ item.commonName || item.scientificName }}</h2>
+            <em>{{ item.scientificName }}</em>
+          </div>
+          <span class="ai-review-status" :class="`status-${item.reviewStatus.toLowerCase()}`">{{ statusLabel(item.reviewStatus) }}</span>
+          <div class="ai-review-actions">
+            <button
+              v-if="item.reviewStatus === 'PENDING'"
+              class="button button-small button-primary"
+              type="button"
+              :disabled="Boolean(aiActionBusy)"
+              @click="reviewAiClass(item, 'import')"
+            >
+              <LoaderCircle v-if="aiActionBusy === `${item.id}:import`" class="spin" :size="13" /><BookPlus v-else :size="13" />收录进图鉴
+            </button>
+            <button
+              v-if="item.reviewStatus === 'PENDING'"
+              class="button button-small button-outline"
+              type="button"
+              :disabled="Boolean(aiActionBusy)"
+              @click="reviewAiClass(item, 'ignore')"
+            >
+              <LoaderCircle v-if="aiActionBusy === `${item.id}:ignore`" class="spin" :size="13" /><EyeOff v-else :size="13" />忽略
+            </button>
+            <button
+              v-if="item.reviewStatus === 'IGNORED'"
+              class="button button-small button-outline"
+              type="button"
+              :disabled="Boolean(aiActionBusy)"
+              @click="reviewAiClass(item, 'restore')"
+            >
+              <LoaderCircle v-if="aiActionBusy === `${item.id}:restore`" class="spin" :size="13" /><RotateCcw v-else :size="13" />恢复待审核
+            </button>
+            <span v-if="item.matched" class="ai-review-mapped">图鉴已存在</span>
+          </div>
+        </article>
+      </div>
+      <div v-if="aiTotalPages > 1" class="ai-review-pagination">
+        <button type="button" :disabled="aiPage <= 1" @click="changeAiPage(aiPage - 1)">上一页</button>
+        <span>第 {{ aiPage }} / {{ aiTotalPages }} 页</span>
+        <button type="button" :disabled="aiPage >= aiTotalPages" @click="changeAiPage(aiPage + 1)">下一页</button>
+      </div>
+    </template>
+
+    <p v-if="notice" class="inline-notice">{{ notice }}</p>
+    <p v-if="error" class="form-message is-error">{{ error }}</p>
   </section>
 </template>
 
 <style scoped>
 .catalog-admin-banner { min-height: 220px; }
 .admin-catalog-page { padding-block: 26px 75px; }
+.ai-health-card { margin-bottom: 18px; padding: 16px; border: 1px solid var(--line); background: #fff; }
+.ai-health-card > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ai-health-card h2 { margin: 2px 0 0; color: var(--ink); font-size: 17px; }
+.health-refresh { min-height: 34px; padding-inline: 10px; font-size: 9px; }
+.ai-health-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 13px; }
+.ai-health-grid article { min-height: 77px; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 7px 9px; align-content: center; padding: 11px 12px; border: 1px solid #e2e9e4; background: #f7f9f7; color: #9a6a53; }
+.ai-health-grid article.online { border-color: #cbded2; background: #f1f7f3; color: #46715a; }
+.ai-health-grid article > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ai-health-grid strong { color: #31483b; font-size: 10px; }
+.ai-health-grid span { font-size: 9px; font-weight: 700; }
+.ai-health-grid small { grid-column: 2; color: #829188; font-size: 8px; }
+.health-empty, .health-error { margin: 12px 0 0; padding: 10px; background: #f7f1ed; color: #996b55; font-size: 9px; }
+.health-error { color: #a64d3c; }
+.health-time { display: block; margin-top: 9px; color: #9aa69f; font-size: 7px; }
+.admin-catalog-tabs { display: flex; gap: 1px; margin-bottom: 12px; background: #dbe4de; }
+.admin-catalog-tabs button { min-height: 42px; display: inline-flex; align-items: center; gap: 7px; padding: 0 18px; border: 0; background: #edf2ee; color: #64776b; font-size: 10px; font-weight: 700; cursor: pointer; }
+.admin-catalog-tabs button.active { background: #173d2a; color: #fff; }
+.admin-catalog-tabs button span { min-width: 20px; padding: 2px 5px; border-radius: 12px; background: #d9e6de; color: #395846; font-size: 8px; }
 .admin-catalog-toolbar { display: flex; align-items: center; gap: 10px; padding: 13px; border: 1px solid var(--line); background: #fff; }
 .admin-catalog-toolbar > label:first-child { min-height: 40px; display: flex; align-items: center; flex: 1; gap: 8px; padding: 0 11px; border: 1px solid #d4dfd7; color: #7b8c82; }
 .admin-catalog-toolbar input { min-height: 36px; padding: 0; border: 0; }
 .missing-toggle { display: flex; align-items: center; gap: 6px; color: #62756a; font-size: 10px; white-space: nowrap; }
 .catalog-status-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 2px; color: #7c8c83; font-size: 9px; }
 .catalog-status-row span { display: inline-flex; align-items: center; gap: 5px; }
+.catalog-status-row .catalog-counts { margin-left: auto; color: #5c7565; }
+.catalog-sync-button { min-height: 32px; padding-inline: 9px; font-size: 8px; }
 .catalog-status-row span.ok { color: #3b7253; }
 .catalog-table { border: 1px solid var(--line); background: #fff; }
 .catalog-admin-row { min-height: 93px; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; gap: 13px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #e9eee9; }
@@ -124,11 +387,34 @@ async function uploadImage(item, event) {
 .catalog-audit-state span.representative { background: #f5edd6; color: #8a6c28; }
 .catalog-upload { min-height: 34px; display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border: 1px solid #cbd9cf; color: var(--forest); font-size: 9px; cursor: pointer; }
 .catalog-upload input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ai-review-toolbar select { min-height: 40px; padding: 0 10px; border: 1px solid #d4dfd7; background: #fbfcfb; color: #53695c; font-size: 10px; }
+.ai-review-list { border: 1px solid var(--line); background: #fff; }
+.ai-review-row { min-height: 88px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 13px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #e9eee9; }
+.ai-review-row:last-child { border-bottom: 0; }
+.ai-review-copy p { margin: 0 0 3px; color: #849188; font-size: 8px; }
+.ai-review-copy h2 { margin: 0; color: #263a30; font-size: 15px; }
+.ai-review-copy em { display: block; margin-top: 3px; color: #75867c; font-family: Georgia, serif; font-size: 9px; }
+.ai-review-status { padding: 4px 7px; background: #f5edd6; color: #886a2d; font-size: 8px; white-space: nowrap; }
+.ai-review-status.status-ignored { background: #f1efed; color: #7c7771; }
+.ai-review-status.status-matched, .ai-review-status.status-imported { background: #e8f2eb; color: #436d55; }
+.ai-review-actions { display: flex; align-items: center; justify-content: end; gap: 6px; }
+.ai-review-mapped { color: #668173; font-size: 8px; }
+.ai-review-empty { display: grid; justify-items: center; gap: 6px; padding: 46px 20px; border: 1px solid var(--line); background: #fff; color: #819187; text-align: center; }
+.ai-review-empty strong { color: #4c6255; font-size: 12px; }
+.ai-review-empty span { font-size: 9px; }
+.ai-review-pagination { display: flex; align-items: center; justify-content: center; gap: 14px; padding-top: 15px; color: #6d8174; font-size: 9px; }
+.ai-review-pagination button { min-height: 32px; padding: 0 12px; border: 1px solid #cbd9cf; background: #fff; color: #456151; font-size: 9px; cursor: pointer; }
+.ai-review-pagination button:disabled { opacity: .42; cursor: default; }
 @media (max-width: 760px) {
+  .ai-health-grid { grid-template-columns: 1fr; }
   .admin-catalog-toolbar { align-items: stretch; flex-direction: column; }
+  .catalog-status-row { align-items: stretch; flex-direction: column; }
+  .catalog-status-row .catalog-counts { margin-left: 0; }
   .catalog-admin-row { grid-template-columns: 55px minmax(0, 1fr) auto; }
   .catalog-thumb { width: 55px; height: 55px; }
   .catalog-audit-state { grid-column: 2 / -1; justify-content: start; }
   .catalog-upload { grid-column: 3; grid-row: 1; }
+  .ai-review-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ai-review-actions { grid-column: 1 / -1; justify-content: start; }
 }
 </style>

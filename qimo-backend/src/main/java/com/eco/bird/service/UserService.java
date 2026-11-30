@@ -5,8 +5,11 @@ import com.eco.bird.entity.User;
 import com.eco.bird.dto.UserProfileDTO;
 
 public interface UserService extends IService<User> {
-    boolean register(String username, String password);
+    boolean register(String username, String email, String password);
     User login(String username, String password);
+    User findByUsername(String username);
+    User findByEmail(String email);
+    void markLogin(Integer userId);
     UserProfileDTO getProfile(Integer userId);
     boolean updateProfile(Integer userId, String nickname, String bio);
     boolean changePassword(Integer userId, String oldPassword, String newPassword);

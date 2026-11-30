@@ -18,7 +18,7 @@
 | HTTP 端口 | 8080 | 8080（不变） |
 | 排行榜 | **永远返回空数组（未实现的桩）** | 已实现：按打卡→收藏→答题分排序，取前 100 |
 | 排行榜字段名 | `checkinCount`（前端读不到） | `checkin_count`（与前端及其余接口一致） |
-| `SessionConfig` | 一个从未生效的 `connect.sid` 改名 Bean | 清空，并注明真相（见第 8 节） |
+| 登录鉴权 | Servlet Session | JWT Access Token + Refresh Token + 数据库会话撤销 |
 
 **Controller 的接口签名、Service 的其余逻辑、Mapper、Entity、建表脚本都没有改**——原本就已经是
 标准的 `@RestController` + `/api` 前缀结构，这一层不需要动。改的只有上面这几处。
@@ -36,8 +36,8 @@ qimo-backend/
     │   ├── config/
     │   │   ├── CorsConfig.java             ★ 新增：跨源配置
     │   │   ├── WebMvcConfiguration.java    ★ 新增：/ -> /api/health
-    │   │   ├── SecurityConfig.java         Session 认证、URL 角色与方法权限点校验
-    │   │   ├── SessionConfig.java          ★ 改写：清掉从未生效的 Cookie 改名 Bean
+    │   │   ├── SecurityConfig.java         JWT 无状态认证、URL 与方法权限点校验
+    │   │   ├── AuthProperties.java         JWT、验证码、限流和 SMTP 发件人配置
     │   │   └── MyBatisPlusConfig.java      created_at / updated_at 自动填充
     │   ├── controller/
     │   │   ├── HealthController.java       ★ 新增：/api/health
@@ -118,8 +118,8 @@ Web 服务已启动。要让启动时自动执行建表脚本，可在启动前�
 
 ## 4. 接口清单
 
-所有接口前缀 `/api`，登录态走 HttpSession（Cookie 名 `connect.sid`）。
-标 🔒 的需要先登录，未登录返回 401 `{"success":false,"message":"请先登录"}`。
+所有接口前缀 `/api`。登录态使用 `Authorization: Bearer <access-token>`。
+标 🔒 的接口需要先登录，Access Token 过期时由前端使用 Refresh Token 自动续签。
 
 ### 健康检查
 
@@ -131,10 +131,13 @@ Web 服务已启动。要让启动时自动执行建表脚本，可在启动前�
 
 | 方法 | 路径 | 请求体 | 说明 |
 |---|---|---|---|
-| POST | `/api/auth/register` | `{username, password}` | 用户名 2–32 字符不含空格；密码 ≥6 位。重名 409 |
-| POST | `/api/auth/login` | `{username, password}` | 成功写 session；失败 401 |
-| POST | `/api/auth/logout` | — | `session.invalidate()` |
-| GET | `/api/auth/me` | — | `{loggedIn, username?, roles, permissions}` |
+| POST | `/api/auth/captcha/challenge` | `{purpose}` | 获取 SVG 图形验证码 |
+| POST | `/api/auth/email-code` | `{email, purpose, captchaChallengeId, captchaAnswer}` | 通过 SMTP 发送注册或登录验证码 |
+| POST | `/api/auth/register` | `{username, password, email, emailCode}` | 邮箱验证码注册并签发令牌 |
+| POST | `/api/auth/login` | `{loginType, username, password}` 或 `{loginType, email, emailCode}` | 密码或邮箱验证码登录 |
+| POST | `/api/auth/refresh` | `{refreshToken}` | 刷新 Access Token |
+| POST | `/api/auth/logout` | — | 撤销当前登录会话 |
+| GET | `/api/auth/me` | — | 返回当前用户和最新 RBAC 权限 |
 
 ### 鸟类搜索 `/api/birds`
 
@@ -170,17 +173,28 @@ GET /api/birds?order=PELECANIFORMES&habitat=WETLAND&size=18
 | 方法 | 路径 | 权限 | 说明 |
 |---|---|---|---|
 | GET | `/api/admin/access` | `admin.console.access` | 校验管理员后台访问能力 |
-| GET | `/api/admin/rbac/overview` | `admin.rbac.manage` | 读取角色、权限分组和用户角色 |
+| GET | `/api/admin/rbac/overview` | `admin.rbac.manage` | 读取角色、权限、权限包、依赖、部门、用户和审计 |
+| GET | `/api/admin/rbac/audit` | `admin.rbac.manage` | 查询最近授权变更 |
 | POST/PUT/DELETE | `/api/admin/rbac/roles/**` | `admin.rbac.manage` | 维护自定义角色 |
 | POST/PUT/DELETE | `/api/admin/rbac/permissions/**` | `admin.rbac.manage` | 维护权限元数据 |
+| POST | `/api/admin/rbac/roles/{roleId}/copy` | `admin.rbac.manage` | 复制角色、权限和可选成员 |
+| PUT | `/api/admin/rbac/roles/{roleId}/status` | `admin.rbac.manage` | 启用或停用角色 |
+| PUT | `/api/admin/rbac/roles/{roleId}/data-scope` | `admin.rbac.manage` | 设置角色数据范围 |
 | PUT | `/api/admin/rbac/roles/{roleId}/permissions` | `admin.rbac.manage` | 替换角色权限 |
 | PUT | `/api/admin/rbac/users/{userId}/roles` | `admin.rbac.manage` | 替换用户角色 |
+| PUT | `/api/admin/rbac/users/{userId}/departments` | `admin.rbac.manage` | 替换用户部门 |
+| PUT | `/api/admin/rbac/users/{userId}/status` | `admin.rbac.manage` | 启用或停用账号 |
+| POST/PUT/DELETE | `/api/admin/rbac/departments/**` | `admin.rbac.manage` | 维护部门树和成员 |
 
 角色表通过 `root_role` 标记根角色，通过 `default_role` 标记注册时的默认角色。
 根角色自动拥有全部权限；权限表通过 `built_in` 保护系统权限代码。
 内置角色和根角色不能删除，自定义角色可在无用户占用时删除。
 系统始终保留至少一个拥有 `admin.rbac.manage` 的用户，但不再限定该用户必须使用
 `SUPER_ADMIN` 角色，因此可以创建新的安全管理员角色。
+
+高级 RBAC 还会自动补齐权限依赖，例如授予“管理角色权限”时会同时补齐“进入管理后台”。
+数据范围支持 `SELF`、`DEPT_ONLY`、`DEPT_AND_CHILD`、`DEPT_CUSTOM` 和 `ALL`。
+授权缓存带版本号，角色、权限、用户授权或部门变化后会立即失效。
 
 ### 用户 `/api/user`
 
@@ -270,15 +284,16 @@ ALTER TABLE comments
 ## 4.8 AI 鸟类识别
 
 AI 模型作为独立 Python sidecar 运行，Spring Boot 只提供鉴权、校验和统一 API。
-当前默认端口为 `8001`，因为本机 `8000` 可能被其他软件占用。
+图片模型默认端口为 `8100`，避开可能被其他软件占用的 `8000`。
 
 启动 sidecar：
 
 ```powershell
-.\scripts\start-ai.ps1 `
-  -AiRoot "C:\Users\Fang_Tang\Downloads\AI\AI" `
-  -Python "C:\path\to\python.exe"
+.\scripts\start-ai.ps1
 ```
+
+默认目录为 `D:\birdAI\imageAI`，默认 Python 为
+`D:\birdAI\.venv-image\Scripts\python.exe`。
 
 Python 推理环境至少需要：
 
@@ -290,10 +305,20 @@ Spring Boot 配置：
 
 ```properties
 app.ai.enabled=true
-app.ai.base-url=http://127.0.0.1:8001
+app.ai.image-base-url=http://127.0.0.1:8100
 app.ai.connect-timeout-ms=2000
-app.ai.read-timeout-ms=10000
+app.ai.read-timeout-ms=60000
 app.ai.max-file-size=10485760
+app.ai.reference-image-dir=D:/birdAI/imageAI/deliverables/images
+app.ai.catalog-sync-on-startup=true
+app.ai.chat-enabled=true
+app.ai.chat-base-url=http://127.0.0.1:8101
+app.ai.chat-connect-timeout-ms=3000
+app.ai.chat-read-timeout-ms=180000
+app.ai.chat-max-question-length=500
+app.ai.chat-rate-max-requests=6
+app.ai.chat-rate-window-seconds=60
+app.ai.chat-rate-min-interval-seconds=2
 ```
 
 接口：
@@ -302,6 +327,9 @@ app.ai.max-file-size=10485760
 |---|---|---|---|
 | POST | `/api/ai/identify` | `ai.identify` | multipart 字段 `file`，最多 10 MB |
 | GET | `/api/ai/status` | `admin.console.access` | 管理员检查 sidecar 和模型状态 |
+| GET | `/api/ai/catalog/stats` | `admin.console.access` | AI 类别目录匹配统计 |
+| POST | `/api/ai/catalog/sync` | `bird.catalog.manage` | 从 sidecar 同步 1362 类目录 |
+| POST | `/api/ai/chat` | `ai.chat` | Qwen + LoRA 鸟类知识问答 |
 | POST | `/api/ai/feedback` | `ai.identify` | 保存用户对 AI 候选的人工确认 |
 
 ### 媒体与数据审核
@@ -311,15 +339,33 @@ app.ai.max-file-size=10485760
 | POST | `/api/media/observation` | `social.checkin` | 上传观察照片，返回 `/uploads/...` |
 | GET | `/api/admin/catalog/species` | `bird.catalog.manage` | 审核物种主图和 AI 模型映射 |
 | POST | `/api/admin/catalog/species/{id}/image` | `bird.catalog.manage` | 替换物种主图 |
+| GET | `/api/admin/catalog/ai-classes` | `bird.catalog.manage` | 分页查询未收录和已审核的 AI 类别 |
+| POST | `/api/admin/catalog/ai-classes/{id}/import` | `bird.catalog.manage` | 将 AI 类别收录为图鉴物种 |
+| POST | `/api/admin/catalog/ai-classes/{id}/ignore` | `bird.catalog.manage` | 忽略未收录类别 |
+| POST | `/api/admin/catalog/ai-classes/{id}/restore` | `bird.catalog.manage` | 恢复已忽略类别 |
 
 上传图片会重新编码为 JPEG，以移除 EXIF 元数据。默认保存到
 `qimo-backend/uploads/`，可通过 `APP_UPLOAD_DIR` 修改。
 
-识别结果最多返回 3 个候选，并按学名匹配本地 `bird_species`。
+识别结果返回最多 3 个物种候选、3 个科级候选、知识事实和参考图片。
+并按学名匹配本地 `bird_species`。
 匹配成功时携带完整 `BirdItem`，前端可以直接打开现有详情抽屉；
-未匹配时只展示模型候选，不写入观察记录或收藏。
+未匹配时仍展示 AI 的中文名、学名、目科和置信度，但标记为“图鉴暂未收录”。
+
+当前模型主目录有 1362 个类别，内置图鉴有 87 个代表物种。
+启动时会把 sidecar 类别同步到 `ai_class_catalog`，并自动匹配已有物种；
+sidecar 离线不会阻止后端启动，可从管理员页面手动点击“同步 AI 类别”。
 
 AI sidecar 仅监听 `127.0.0.1`，不向公网暴露；原始图片不落库。
+
+对话服务独立运行在 `8101`，由 Spring Boot 代理。它支持物种名称和学名上下文，
+每个用户保留最近讨论的鸟类；CPU 推理通过单并发槽避免拖垮机器，超时时间为 180 秒。
+对话还按用户执行滑动窗口限流：默认 60 秒最多 6 次、两次提问间隔至少 2 秒。
+超过限制时返回 HTTP `429`、`Retry-After` 和可读中文提示。
+
+`ai_class_catalog` 保存 `PENDING / IGNORED / MATCHED / IMPORTED` 审核状态。
+管理员把未收录类别加入图鉴时，后端自动补齐缺失的目和科、生成唯一 slug，
+随后重新匹配 `matched_species_id`。忽略操作可恢复，不会直接删除 AI 类别。
 
 ---
 
@@ -406,12 +452,13 @@ mvn -DskipTests package
 
 `init.sql` 建业务表：`users`、`sessions`、`checkins`、`favorites`、`comments`、
 `diary`、`achievements`（以及一个应用账号 `bird_app`）。应用启动时还会根据
-`rbac.sql` 幂等创建 `sys_role`、`sys_permission`、`sys_user_role`、
-`sys_role_permission` 四张 RBAC 表，并根据 `bird_catalog.sql` 创建
+`rbac.sql` 与 `rbac_advanced.sql` 幂等创建基础 RBAC、权限包、权限依赖、
+部门树、用户部门、角色数据范围与授权审计表，并根据 `bird_catalog.sql` 创建
 `bird_order`、`bird_family`、`bird_species`、`bird_habitat` 和
 `bird_species_habitat`，以及可重复记录日期、地点、数量和备注的
 `bird_observations`。观鸟清单使用 `birding_sessions`，AI 请求与人工
-确认使用 `ai_identification_request` / `ai_identification_feedback`。
+确认使用 `ai_identification_request` / `ai_identification_feedback`，
+模型类别目录使用 `ai_class_catalog`。
 当前种子数据覆盖 16 个常见目、34 个常见科和
 87 个代表物种。
 
@@ -429,34 +476,13 @@ spring.sql.init.continue-on-error=true
 
 ---
 
-## 8. 登录态到底存在哪（实测结论）
+## 8. 登录态和密钥配置
 
-| 问题 | 实测答案 |
-|---|---|
-| Cookie 名是什么？ | **`JSESSIONID`**（不是 `connect.sid`） |
-| 谁在管会话？ | Servlet 容器（Tomcat），**不是** Spring Session |
-| 重启后端会掉登录吗？ | **会掉**。会话在内存里 |
-| 库里那张 `sessions` 表有用吗？ | **没有用**，是历史遗留 |
-| `HttpOnly` / `Path` / `SameSite` | `HttpOnly=true`、`Path=/`、`SameSite` 未设置（浏览器默认 Lax） |
-
-**为什么 `connect.sid` 没生效**：`pom.xml` 里只有 `spring-session-core`，那是接口层，
-不会替换容器的会话实现；要生效必须加 `spring-session-jdbc` 或 redis 之类的实现。
-原 `SessionConfig` 里那个 `CookieSerializer` Bean 因此是个死配置，现已清空并注明缘由。
-
-只想改 Cookie 名（不需要 Spring Session）的话，在 `application.properties` 里一行就够：
-
-```properties
-server.servlet.session.cookie.name=connect.sid
-```
-
-**如果需要"重启后仍保持登录"**，才要引入 `spring-session-jdbc`：
-
-1. 加依赖 `org.springframework.session:spring-session-jdbc`
-2. 用 Spring Session 官方的建表脚本建 `SPRING_SESSION` / `SPRING_SESSION_ATTRIBUTES`
-   （⚠️ 注意：**不是** init.sql 里那张 `sessions` 表，字段结构完全不同）
-3. 配置 `spring.session.store-type=jdbc`（Boot 3 里通常自动识别）
-4. 想用现有的 `sessions` 表名，要额外写 `JdbcIndexedSessionRepository` 的
-   `setTableName("sessions")`，且表结构仍需按官方格式重建
-
-恋恋没有替你做这一步——它超出"前后端分离"的范围，而且会改动数据库结构，应该由你决定。
+- Access Token 默认 15 分钟，Refresh Token 默认 7 天。
+- JWT 只保存用户 ID、用户名和会话 ID，角色权限每次从数据库恢复。
+- Refresh Token 对应 `auth_session` 记录，退出、改密或停用账号后立即失效。
+- 图形验证码和邮箱验证码均为一次性使用；登录连续失败达到阈值后要求人机验证。
+- JWT 密钥和 SMTP 授权码只从环境变量读取，示例见 `qimo-backend/.env.example`。
+- `APP_JWT_SECRET` 少于 32 字节或仍为占位值时，后端会拒绝启动。
+- QQ 邮箱 SMTP 使用 `smtp.qq.com:465`、SSL，密码填写邮箱授权码。
 

@@ -179,6 +179,17 @@ async function toggleFavorite() {
   }
 }
 
+function askBird() {
+  if (!props.bird) return
+  window.dispatchEvent(new CustomEvent('ai-birds:ask', {
+    detail: {
+      question: `介绍一下${props.bird.commonName}`,
+      commonName: props.bird.commonName,
+      scientificName: props.bird.scientificName
+    }
+  }))
+}
+
 function todayValue() {
   const now = new Date()
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset())
@@ -278,6 +289,9 @@ onBeforeUnmount(() => {
                 <button class="button button-outline" type="button" :aria-pressed="status.favorited" :disabled="actionBusy === 'favorite'" @click="toggleFavorite">
                   <Heart :size="14" :fill="status.favorited ? 'currentColor' : 'none'" />
                   {{ status.favorited ? '已收藏' : '收藏物种' }}
+                </button>
+                <button v-if="session.hasPermission('ai.chat')" class="button button-outline" type="button" @click="askBird">
+                  <MessageCircle :size="14" />问问恋恋
                 </button>
               </div>
               <p v-if="status.observed" class="observation-count">已观察 {{ status.observationCount }} 次</p>

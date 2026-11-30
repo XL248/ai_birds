@@ -104,9 +104,21 @@ check('RBAC 路由带权限元数据', routerSource.includes("path: '/admin/rbac
   && routerSource.includes("permission: 'admin.rbac.manage'"))
 const rbacPageSource = readFileSync(join(ROOT, 'src', 'pages', 'AdminRbacPage.vue'), 'utf8')
 check('RBAC 管理支持动态角色与权限',
-  rbacPageSource.includes("api.post('/api/admin/rbac/roles'")
-  && rbacPageSource.includes("api.post('/api/admin/rbac/permissions'")
-  && rbacPageSource.includes('role.rootRole'))
+  rbacPageSource.includes('createRoleRequest')
+  && rbacPageSource.includes('createPermissionRequest')
+  && rbacPageSource.includes('role.builtIn'))
+check('RBAC 支持权限包与权限依赖',
+  rbacPageSource.includes('permissionPackages')
+  && rbacPageSource.includes('permissionDependencies'))
+check('RBAC 支持部门与数据范围',
+  rbacPageSource.includes('DEPT_AND_CHILD')
+  && rbacPageSource.includes('departmentIds'))
+check('RBAC 支持角色生命周期与复制',
+  rbacPageSource.includes('toggleSelectedRoleStatus')
+  && rbacPageSource.includes('saveCopyRole'))
+check('RBAC 展示授权审计记录',
+  rbacPageSource.includes('fetchRbacAuditLogs')
+  && rbacPageSource.toLowerCase().includes('authorization audit'))
 check('物种审核路由带数据管理权限', routerSource.includes("path: '/admin/catalog'")
   && routerSource.includes("permission: 'bird.catalog.manage'"))
 const catalogSource = readFileSync(join(ROOT, 'src', 'pages', 'BirdCatalogPage.vue'), 'utf8')
@@ -128,11 +140,54 @@ check('个人页支持创建观鸟清单', profileSource.includes("api.post('/ap
 const identifySource = readFileSync(join(ROOT, 'src', 'components', 'BirdIdentifyPanel.vue'), 'utf8')
 check('AI 候选支持人工确认反馈', identifySource.includes('/api/ai/feedback')
   && identifySource.includes("result: 'CORRECT'"))
+check('AI 识别展示科级结果与知识事实',
+  identifySource.includes('familyCandidates')
+  && identifySource.includes('knowledgeFacts')
+  && identifySource.includes('referenceImages'))
+const adminCatalogSource = readFileSync(
+  join(ROOT, 'src', 'pages', 'AdminCatalogPage.vue'), 'utf8')
+check('物种审核页支持 AI 类别目录同步',
+  adminCatalogSource.includes('/api/ai/catalog/sync')
+  && adminCatalogSource.includes('aiCatalog.total'))
+check('物种审核页展示 AI 服务健康状态',
+  adminCatalogSource.includes('/api/ai/status')
+  && adminCatalogSource.includes('aiHealth.image')
+  && adminCatalogSource.includes('aiHealth.chat'))
+check('物种审核页支持未收录类别审核',
+  adminCatalogSource.includes('/api/admin/catalog/ai-classes')
+  && adminCatalogSource.includes("reviewAiClass(item, 'import')")
+  && adminCatalogSource.includes("reviewAiClass(item, 'ignore')")
+  && adminCatalogSource.includes("reviewAiClass(item, 'restore')"))
+check('Vue 应用接入鸟类知识问答',
+  readFileSync(join(ROOT, 'src', 'App.vue'), 'utf8').includes('BirdChatPanel')
+  && existsSync(join(ROOT, 'src', 'components', 'BirdChatPanel.vue'))
+  && readFileSync(join(ROOT, 'src', 'components', 'BirdChatPanel.vue'), 'utf8')
+    .includes('/api/ai/chat'))
+check('AI 识图候选支持带着物种上下文询问',
+  identifySource.includes('ai-birds:ask')
+  && identifySource.includes('askCandidate'))
 const sessionSource = readFileSync(join(ROOT, 'src', 'stores', 'session.js'), 'utf8')
 check('会话暴露权限判断', sessionSource.includes('hasPermission(permissionCode)'))
+const vueApiSource = readFileSync(join(ROOT, 'src', 'api.js'), 'utf8')
+const tokenStorageSource = readFileSync(
+  join(ROOT, 'src', 'auth', 'tokenStorage.js'), 'utf8')
+check('Vue API 使用 Bearer Token',
+  vueApiSource.includes('Authorization') && vueApiSource.includes('Bearer'))
+check('Vue API 支持 401 自动续签',
+  vueApiSource.includes('/api/auth/refresh') && vueApiSource.includes('refreshInFlight'))
+check('令牌使用 sessionStorage 存储',
+  tokenStorageSource.includes('sessionStorage') && tokenStorageSource.includes('refresh-token'))
+check('登录弹窗支持邮箱验证码与图形验证码',
+  readFileSync(join(ROOT, 'src', 'components', 'AuthModal.vue'), 'utf8').includes('AuthCaptcha')
+  && existsSync(join(ROOT, 'src', 'components', 'AuthCaptcha.vue')))
 const packageJson = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 check('Vue / Pinia / Vue Router 依赖已配置', ['vue', 'pinia', 'vue-router'].every((name) => packageJson.dependencies?.[name]))
 check('Vite 开发和生产构建脚本已配置', Boolean(packageJson.scripts?.dev && packageJson.scripts?.build))
+check('AI 端到端测试脚本已配置',
+  packageJson.scripts?.['smoke:ai'] === 'node tools/smoke-ai.mjs'
+  && existsSync(join(ROOT, 'tools', 'smoke-ai.mjs')))
+check('AI 环境自检脚本已配置',
+  existsSync(resolve(ROOT, '..', 'scripts', 'check-bird-ai.ps1')))
 check('没有残留 static/ 目录', !existsSync(join(ROOT, 'static')))
 console.log('  -- 共 ' + htmlFiles.length + ' 个 HTML，' + jsFiles.length + ' 个 JS 文件')
 

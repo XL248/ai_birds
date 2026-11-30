@@ -10,5 +10,8 @@ public record AiIdentifyResponse(
         double threshold,
         int latencyMs,
         boolean multi,
-        List<AiBirdCandidate> candidates) {
+        List<AiBirdCandidate> candidates,
+        List<AiFamilyCandidate> familyCandidates,
+        List<String> knowledgeFacts,
+        List<String> referenceImages) {
 }

@@ -112,6 +112,16 @@ async function markIncorrect() {
   }
 }
 
+function askCandidate(candidate) {
+  window.dispatchEvent(new CustomEvent('ai-birds:ask', {
+    detail: {
+      question: `介绍一下${candidate.commonName}`,
+      commonName: candidate.commonName,
+      scientificName: candidate.scientificName
+    }
+  }))
+}
+
 function percentage(value) {
   return `${(Number(value || 0) * 100).toFixed(1)}%`
 }
@@ -159,6 +169,20 @@ onBeforeUnmount(() => {
             <div><strong>{{ result.message }}</strong><span>{{ result.modelVersion }} · {{ result.latencyMs }}ms</span></div>
           </div>
 
+          <section v-if="result.familyCandidates?.length" class="identify-family-panel">
+            <header>
+              <strong>科级识别</strong>
+              <small>当物种置信度不足时，科级结果通常更稳定</small>
+            </header>
+            <div class="identify-family-list">
+              <article v-for="family in result.familyCandidates" :key="family.family">
+                <span>{{ family.family }}</span>
+                <strong>{{ percentage(family.confidence) }}</strong>
+                <small v-if="family.bestSpecies">{{ family.bestSpecies.replaceAll('_', ' ') }}</small>
+              </article>
+            </div>
+          </section>
+
           <article
             v-for="(candidate, index) in result.candidates"
             :key="candidate.scientificName"
@@ -170,14 +194,29 @@ onBeforeUnmount(() => {
               <p>{{ candidate.orderName || '分类待确认' }}<template v-if="candidate.familyName"> · {{ candidate.familyName }}</template></p>
               <h3>{{ candidate.commonName }}</h3>
               <em>{{ candidate.scientificName }}</em>
-              <span v-if="!candidate.matched" class="unmatched-label">本地图鉴暂未收录</span>
+              <span v-if="!candidate.matched" class="unmatched-label">AI 已识别，本地图鉴暂未收录</span>
             </div>
             <div class="candidate-confidence"><strong>{{ percentage(candidate.confidence) }}</strong><span>置信度</span></div>
-            <button class="candidate-open" type="button" :disabled="feedbackBusy === candidate.scientificName" @click="chooseCandidate(candidate)">
-              <LoaderCircle v-if="feedbackBusy === candidate.scientificName" class="spin" :size="14" />
-              {{ candidate.matched ? '选择并查看详情' : '选择此结果' }} <ArrowRight :size="14" />
-            </button>
+            <div class="candidate-actions">
+              <button class="candidate-ask" type="button" @click="askCandidate(candidate)">问问恋恋</button>
+              <button class="candidate-open" type="button" :disabled="feedbackBusy === candidate.scientificName" @click="chooseCandidate(candidate)">
+                <LoaderCircle v-if="feedbackBusy === candidate.scientificName" class="spin" :size="14" />
+                {{ candidate.matched ? '选择并查看详情' : '选择此结果' }} <ArrowRight :size="14" />
+              </button>
+            </div>
           </article>
+
+          <section v-if="result.knowledgeFacts?.length" class="identify-facts">
+            <h3>识别知识</h3>
+            <ul><li v-for="fact in result.knowledgeFacts" :key="fact">{{ fact }}</li></ul>
+          </section>
+
+          <section v-if="result.referenceImages?.length" class="identify-reference-images">
+            <h3>参考图片</h3>
+            <div>
+              <img v-for="image in result.referenceImages" :key="image" :src="image" alt="AI 参考图片" />
+            </div>
+          </section>
 
           <p v-if="feedbackNotice" class="feedback-notice">{{ feedbackNotice }}</p>
           <div class="identify-result-actions">
@@ -219,6 +258,15 @@ onBeforeUnmount(() => {
 .identify-result-summary strong { font-size: 11px; }
 .identify-result-summary span { margin-top: 3px; color: #8a978f; font-size: 8px; }
 .identify-result-summary.status-unknown { color: #9a663e; }
+.identify-family-panel { margin-top: 10px; padding: 12px 13px; border: 1px solid #dde5df; background: #fff; }
+.identify-family-panel > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.identify-family-panel > header strong { color: #42584b; font-size: 10px; }
+.identify-family-panel > header small { color: #89978e; font-size: 8px; }
+.identify-family-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
+.identify-family-list article { display: grid; gap: 3px; padding: 8px; background: #f2f7f3; }
+.identify-family-list span { color: #65786d; font-size: 9px; }
+.identify-family-list strong { color: var(--forest); font-size: 13px; }
+.identify-family-list small { overflow: hidden; color: #8a978f; font-size: 7px; text-overflow: ellipsis; white-space: nowrap; }
 .identify-candidate { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 11px; align-items: center; margin-top: 8px; padding: 14px; border: 1px solid #dde5df; background: #fff; }
 .identify-candidate.primary { border-color: #a8c2b1; box-shadow: inset 3px 0 #477b5e; }
 .identify-candidate.unmatched { background: #fafbfa; }
@@ -232,9 +280,17 @@ onBeforeUnmount(() => {
 .candidate-confidence strong, .candidate-confidence span { display: block; }
 .candidate-confidence strong { color: var(--forest); font-size: 18px; }
 .candidate-confidence span { color: #929e97; font-size: 8px; }
-.candidate-open { grid-column: 2 / -1; justify-self: end; display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: var(--forest); font-size: 9px; font-weight: 700; cursor: pointer; }
+.candidate-actions { grid-column: 2 / -1; justify-self: end; display: flex; align-items: center; gap: 7px; }
+.candidate-ask { padding: 4px 7px; border: 1px solid #c7d8cd; background: #f2f7f3; color: #4b6a57; font-size: 8px; cursor: pointer; }
+.candidate-open { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: var(--forest); font-size: 9px; font-weight: 700; cursor: pointer; }
 .candidate-open:disabled { opacity: .55; cursor: wait; }
 .feedback-notice { margin: 10px 0 0; padding: 8px 10px; background: #edf4ef; color: #4f705d; font-size: 9px; }
+.identify-facts, .identify-reference-images { margin-top: 12px; padding: 12px 13px; border: 1px solid #dde5df; background: #fff; }
+.identify-facts h3, .identify-reference-images h3 { margin: 0; color: #42584b; font-size: 11px; }
+.identify-facts ul { margin: 8px 0 0; padding-left: 18px; color: #6e7f75; font-size: 9px; line-height: 1.7; }
+.identify-facts li + li { margin-top: 4px; }
+.identify-reference-images > div { display: flex; gap: 8px; margin-top: 9px; overflow-x: auto; }
+.identify-reference-images img { width: 150px; height: 105px; flex: 0 0 auto; object-fit: cover; background: #edf2ee; }
 .identify-result-actions { display: flex; justify-content: end; gap: 8px; margin-top: 16px; }
 .identify-error { margin: 12px 0 0; padding: 9px 11px; background: #fff0ed; color: #a84e3e; font-size: 10px; }
 .identify-privacy { display: flex; align-items: center; gap: 6px; margin: 18px 0 0; color: #8a978f; font-size: 8px; line-height: 1.5; }
@@ -244,5 +300,6 @@ onBeforeUnmount(() => {
   .identify-preview, .identify-placeholder { height: 235px; }
   .identify-candidate { grid-template-columns: 27px minmax(0, 1fr) auto; padding: 12px 10px; }
   .identify-heading h2 { font-size: 20px; }
+  .identify-family-list { grid-template-columns: 1fr; }
 }
 </style>

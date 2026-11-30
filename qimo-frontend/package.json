@@ -9,7 +9,8 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "node server.mjs",
-    "verify": "node tools/verify.mjs"
+    "verify": "node tools/verify.mjs",
+    "smoke:ai": "node tools/smoke-ai.mjs"
   },
   "engines": {
     "node": ">=18"

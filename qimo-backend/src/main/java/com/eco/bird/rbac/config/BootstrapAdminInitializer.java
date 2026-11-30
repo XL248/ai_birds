@@ -34,6 +34,9 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
     @Value("${app.bootstrap-admin.nickname:系统管理员}")
     private String nickname;
 
+    @Value("${app.bootstrap-admin.email:}")
+    private String email;
+
     @Override
     public void run(ApplicationArguments args) {
         try {
@@ -44,6 +47,8 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
                     User admin = new User();
                     admin.setUsername(username);
                     admin.setPassword(passwordEncoder.encode(password));
+                    admin.setEmail(email == null || email.isBlank() ? null : email.trim());
+                    admin.setStatus("ACTIVE");
                     admin.setNickname(nickname);
                     userMapper.insert(admin);
                     log.info("Bootstrap administrator '{}' created", username);

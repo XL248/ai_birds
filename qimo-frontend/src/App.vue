@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import { Menu, X } from 'lucide-vue-next'
 import AuthModal from './components/AuthModal.vue'
+import BirdChatPanel from './components/BirdChatPanel.vue'
 import { useSessionStore } from './stores/session.js'
 
 const session = useSessionStore()
@@ -74,5 +75,6 @@ async function logout() {
     </footer>
 
     <AuthModal />
+    <BirdChatPanel v-if="session.user && session.hasPermission('ai.chat')" />
   </div>
 </template>
