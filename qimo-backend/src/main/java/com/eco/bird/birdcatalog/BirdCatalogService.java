@@ -44,6 +44,7 @@ public class BirdCatalogService {
             """;
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final BirdPhotoService birdPhotoService;
 
     @Transactional(readOnly = true)
     public BirdSearchResponse search(
@@ -81,6 +82,7 @@ public class BirdCatalogService {
                         + "o.sort_order, f.sort_order, s.common_name LIMIT :limit OFFSET :offset",
                 pageParameters,
                 this::mapItem);
+        items = birdPhotoService.attachPreviews(items, 4);
 
         Map<String, List<BirdFacet>> facets = new LinkedHashMap<>();
         facets.put("orders", orderFacets(query));
@@ -100,7 +102,10 @@ public class BirdCatalogService {
                 ITEM_SELECT + " WHERE s.enabled = 1 AND s.slug = :slug",
                 parameters,
                 this::mapItem);
-        return items.isEmpty() ? null : items.get(0);
+        if (items.isEmpty()) {
+            return null;
+        }
+        return birdPhotoService.attachPreviews(items, 4).get(0);
     }
 
     @Transactional(readOnly = true)
@@ -114,7 +119,10 @@ public class BirdCatalogService {
                 ITEM_SELECT + " WHERE s.enabled = 1 AND LOWER(s.scientific_name) = LOWER(:scientificName)",
                 parameters,
                 this::mapItem);
-        return items.isEmpty() ? null : items.get(0);
+        if (items.isEmpty()) {
+            return null;
+        }
+        return birdPhotoService.attachPreviews(items, 4).get(0);
     }
 
     private List<BirdFacet> orderFacets(Query query) {
@@ -236,7 +244,9 @@ public class BirdCatalogService {
                 rs.getString("residency"),
                 rs.getString("protection_level"),
                 rs.getBoolean("representative"),
-                habitats);
+                habitats,
+                0,
+                List.of());
     }
 
     private BirdFacet facet(ResultSet rs, String parentKey) throws SQLException {

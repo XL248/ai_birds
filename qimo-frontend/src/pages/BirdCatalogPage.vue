@@ -7,6 +7,7 @@ import {
   Camera,
   ChevronRight,
   Filter,
+  Images,
   LoaderCircle,
   RotateCcw,
   Search,
@@ -16,7 +17,9 @@ import {
 } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import BirdDetailDrawer from '../components/BirdDetailDrawer.vue'
+import BirdAlbumSection from '../components/BirdAlbumSection.vue'
 import BirdIdentifyPanel from '../components/BirdIdentifyPanel.vue'
+import BirdPhotoLightbox from '../components/BirdPhotoLightbox.vue'
 import { api } from '../api.js'
 import { useSessionStore } from '../stores/session.js'
 
@@ -42,6 +45,9 @@ const identifyOpen = ref(false)
 const selectedBird = ref(null)
 const detailLoading = ref(false)
 const detailError = ref('')
+const expandedSlug = ref('')
+const lightboxPhotos = ref([])
+const lightboxIndex = ref(0)
 const filters = reactive({
   q: '',
   order: '',
@@ -142,6 +148,7 @@ function cleanQuery(extra = {}) {
 }
 
 function updateQuery(changes, options = {}) {
+  expandedSlug.value = ''
   const next = { ...changes }
   if (!Object.prototype.hasOwnProperty.call(next, 'page')) {
     next.page = ''
@@ -236,6 +243,7 @@ function changePage(nextPage) {
 }
 
 function openBird(bird) {
+  expandedSlug.value = ''
   selectedBird.value = bird
   router.push({ path: '/birds', query: cleanQuery({ species: bird.slug }) })
 }
@@ -268,6 +276,22 @@ function facetLabel(key, value) {
 
 function imageStyle(bird) {
   return bird.imageUrl ? { backgroundImage: `url("${bird.imageUrl}")` } : {}
+}
+
+function toggleGallery(bird) {
+  expandedSlug.value = expandedSlug.value === bird.slug ? '' : bird.slug
+}
+
+function flowPhotos(bird) {
+  const previews = bird.previewPhotos || []
+  return Number(bird.photoCount) > previews.length
+    ? [...previews, ...previews]
+    : previews
+}
+
+function openLightbox(photos, index) {
+  lightboxPhotos.value = photos || []
+  lightboxIndex.value = Math.max(0, Number(index) || 0)
 }
 </script>
 
@@ -391,25 +415,59 @@ function imageStyle(bird) {
         <div v-else-if="error" class="bird-result-state is-error">{{ error }}</div>
 
         <div v-else-if="items.length" class="bird-search-grid">
-          <button v-for="bird in items" :key="bird.slug" type="button" class="bird-result-card" @click="openBird(bird)">
-            <div class="bird-result-image" :style="imageStyle(bird)">
-              <div v-if="!bird.imageUrl" class="bird-result-placeholder"><Bird :size="27" /><span>{{ bird.commonName.slice(0, 1) }}</span></div>
-              <span v-if="bird.representative" class="bird-result-badge">代表</span>
-            </div>
-            <div class="bird-result-copy">
-              <p>{{ bird.orderName }} · {{ bird.familyName }}</p>
-              <h3>{{ bird.commonName }}</h3>
-              <em>{{ bird.scientificName }}</em>
-              <div class="bird-result-meta">
-                <span v-for="habitat in bird.habitats.slice(0, 2)" :key="habitat"><Trees :size="11" />{{ habitat }}</span>
+          <article
+            v-for="bird in items"
+            :key="bird.slug"
+            class="bird-result-card"
+            :class="{ expanded: expandedSlug === bird.slug }"
+          >
+            <button type="button" class="bird-result-main" @click="openBird(bird)">
+              <div class="bird-result-image" :style="imageStyle(bird)">
+                <div v-if="!bird.imageUrl" class="bird-result-placeholder"><Bird :size="27" /><span>{{ bird.commonName.slice(0, 1) }}</span></div>
+                <span v-if="bird.representative" class="bird-result-badge">代表</span>
+                <span v-if="bird.photoCount" class="bird-photo-count"><Images :size="12" />{{ bird.photoCount }}</span>
               </div>
-              <div class="bird-result-footer">
-                <span>{{ bird.residency }}</span>
-                <span>{{ bird.protectionLevel }}</span>
-                <ChevronRight :size="16" />
+              <div class="bird-result-copy">
+                <p>{{ bird.orderName }} · {{ bird.familyName }}</p>
+                <h3>{{ bird.commonName }}</h3>
+                <em>{{ bird.scientificName }}</em>
+                <div class="bird-result-meta">
+                  <span v-for="habitat in bird.habitats.slice(0, 2)" :key="habitat"><Trees :size="11" />{{ habitat }}</span>
+                </div>
+                <div class="bird-result-footer">
+                  <span>{{ bird.residency }}</span>
+                  <span>{{ bird.protectionLevel }}</span>
+                  <ChevronRight :size="16" />
+                </div>
               </div>
+            </button>
+
+            <div v-if="bird.previewPhotos?.length" class="bird-gallery-preview">
+              <div class="bird-gallery-flow" :class="{ animated: bird.previewPhotos.length > 3 }">
+                <button
+                  v-for="(photo, photoIndex) in flowPhotos(bird)"
+                  :key="`${photo.id}-${photoIndex}`"
+                  type="button"
+                  :aria-hidden="photoIndex >= bird.previewPhotos.length ? 'true' : undefined"
+                  :tabindex="photoIndex >= bird.previewPhotos.length ? -1 : 0"
+                  :aria-label="`查看${bird.commonName}照片${photoIndex + 1}`"
+                  @click.stop="openLightbox(bird.previewPhotos, photoIndex % bird.previewPhotos.length)"
+                >
+                  <img :src="photo.thumbnailUrl || photo.imageUrl" :alt="photo.caption || bird.commonName" loading="lazy" decoding="async" />
+                </button>
+              </div>
+              <button class="bird-gallery-toggle" type="button" @click.stop="toggleGallery(bird)">
+                {{ expandedSlug === bird.slug ? '收起图集' : `展开全部 ${bird.photoCount}` }}
+              </button>
             </div>
-          </button>
+
+            <BirdAlbumSection
+              v-if="expandedSlug === bird.slug"
+              :bird="bird"
+              compact
+              @open-photo="openLightbox"
+            />
+          </article>
         </div>
 
         <div v-else class="bird-result-state empty">
@@ -435,11 +493,18 @@ function imageStyle(bird) {
     :error="detailError"
     :session-id="activeSessionId"
     @close="closeBird"
+    @open-album-photo="openLightbox"
   />
   <BirdIdentifyPanel
     v-if="identifyOpen"
     @close="identifyOpen = false"
     @open-bird="openIdentifiedBird"
+  />
+  <BirdPhotoLightbox
+    v-if="lightboxPhotos.length"
+    :photos="lightboxPhotos"
+    :start-index="lightboxIndex"
+    @close="lightboxPhotos = []"
   />
 </template>
 
@@ -502,13 +567,16 @@ function imageStyle(bird) {
 .bird-results-heading > span { color: #798a80; font-size: 10px; white-space: nowrap; }
 .bird-results-heading strong { color: var(--forest); font-size: 17px; }
 .bird-search-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
-.bird-result-card { min-width: 0; overflow: hidden; padding: 0; border: 1px solid var(--line); background: #fff; text-align: left; cursor: pointer; transition: transform .18s, border-color .18s, box-shadow .18s; }
+.bird-result-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); background: #fff; transition: transform .18s, border-color .18s, box-shadow .18s; }
 .bird-result-card:hover { transform: translateY(-2px); border-color: #91b19d; box-shadow: 0 9px 22px rgba(31,58,43,.09); }
+.bird-result-card.expanded { grid-column: 1 / -1; transform: none; }
+.bird-result-main { width: 100%; display: block; padding: 0; border: 0; background: #fff; text-align: left; cursor: pointer; }
 .bird-result-image { position: relative; height: 155px; background: linear-gradient(145deg, #406c58, #213e32); background-position: center; background-size: cover; }
 .bird-result-image::after { position: absolute; inset: 65% 0 0; background: linear-gradient(0deg, rgba(17,37,28,.35), transparent); content: ''; }
 .bird-result-placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 5px; color: rgba(255,255,255,.74); }
 .bird-result-placeholder span { font-size: 22px; font-weight: 700; opacity: .7; }
 .bird-result-badge { position: absolute; z-index: 1; top: 10px; left: 10px; padding: 4px 7px; background: rgba(255,255,255,.91); color: #3f6b55; font-size: 8px; font-weight: 700; }
+.bird-photo-count { position: absolute; z-index: 1; right: 9px; bottom: 9px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; background: rgba(15,31,24,.72); color: #fff; font-size: 8px; }
 .bird-result-copy { padding: 13px; }
 .bird-result-copy > p { margin: 0 0 4px; color: #829188; font-size: 8px; }
 .bird-result-copy h3 { margin: 0; color: #1d3026; font-size: 17px; }
@@ -518,6 +586,17 @@ function imageStyle(bird) {
 .bird-result-footer { display: flex; align-items: center; gap: 5px; margin-top: 10px; padding-top: 9px; border-top: 1px solid #edf1ed; color: #829087; font-size: 8px; }
 .bird-result-footer span { padding-right: 6px; border-right: 1px solid #e1e7e2; }
 .bird-result-footer svg { margin-left: auto; color: #6e8c7a; }
+.bird-gallery-preview { padding: 0 9px 9px; background: #fff; }
+.bird-gallery-flow { display: flex; gap: 5px; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.bird-gallery-flow.animated { width: max-content; animation: bird-gallery-stream 18s linear infinite; }
+.bird-gallery-flow.animated:hover, .bird-gallery-flow.animated:focus-within { animation-play-state: paused; }
+.bird-gallery-flow button { width: 58px; height: 43px; flex: 0 0 58px; overflow: hidden; padding: 0; border: 0; background: #e5eee8; cursor: zoom-in; }
+.bird-gallery-flow img { width: 100%; height: 100%; object-fit: cover; }
+.bird-gallery-toggle { width: 100%; min-height: 27px; margin-top: 6px; border: 1px solid #d6e1d9; background: #f8fbf8; color: #547160; font-size: 8px; cursor: pointer; }
+.bird-gallery-toggle:hover { border-color: #8eae99; color: var(--forest); }
+.bird-result-card.expanded .bird-gallery-preview { padding-bottom: 0; }
+@keyframes bird-gallery-stream { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .bird-gallery-flow.animated { animation: none; width: auto; } }
 .bird-result-state { min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; border: 1px solid var(--line); background: #fff; color: #73847a; font-size: 12px; text-align: center; }
 .bird-result-state.is-error { color: #a55040; }
 .bird-result-state.empty strong { color: #42584b; font-size: 14px; }

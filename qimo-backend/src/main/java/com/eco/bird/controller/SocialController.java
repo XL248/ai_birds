@@ -53,7 +53,8 @@ public class SocialController {
                     stringValue(body.get("location")),
                     integerValue(body.get("quantity")),
                     stringValue(body.get("note")),
-                    stringValue(body.get("photoUrl")));
+                    stringValue(body.get("photoUrl")),
+                    booleanValue(body.get("publishToGallery")));
             socialService.checkAchievements(userId, observation.getBirdName());
             Map<String, Object> observationStatus = observationService.status(
                     userId, observation.getSpeciesId(), observation.getBirdName());
@@ -154,7 +155,7 @@ public class SocialController {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "缺少鸟名"));
         }
         ObservationDTO observation = observationService.create(
-                userId, null, null, birdName.trim(), null, null, 1, "", "");
+                userId, null, null, birdName.trim(), null, null, 1, "", "", false);
         socialService.checkAchievements(userId, observation.getBirdName());
         int total = observationService.speciesCount(userId);
         return ResponseEntity.ok(Map.of(
@@ -365,5 +366,10 @@ public class SocialController {
 
     private String stringValue(Object value) {
         return value == null ? null : String.valueOf(value);
+    }
+
+    private boolean booleanValue(Object value) {
+        return Boolean.TRUE.equals(value)
+                || "true".equalsIgnoreCase(String.valueOf(value));
     }
 }

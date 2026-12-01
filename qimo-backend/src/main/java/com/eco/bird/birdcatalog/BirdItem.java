@@ -17,5 +17,7 @@ public record BirdItem(
         String residency,
         String protectionLevel,
         boolean representative,
-        List<String> habitats) {
+        List<String> habitats,
+        int photoCount,
+        List<BirdPhotoItem> previewPhotos) {
 }

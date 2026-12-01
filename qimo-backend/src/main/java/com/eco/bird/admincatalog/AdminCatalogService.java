@@ -1,6 +1,7 @@
 package com.eco.bird.admincatalog;
 
 import com.eco.bird.ai.BirdAiService;
+import com.eco.bird.birdcatalog.BirdPhotoService;
 import com.eco.bird.media.MediaStorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -20,6 +21,7 @@ public class AdminCatalogService {
     private final NamedParameterJdbcTemplate jdbc;
     private final BirdAiService birdAiService;
     private final MediaStorageService mediaStorageService;
+    private final BirdPhotoService birdPhotoService;
 
     @Transactional(readOnly = true)
     public List<AdminBirdCatalogItem> list(String q, boolean missingImage) {
@@ -75,6 +77,7 @@ public class AdminCatalogService {
                 new MapSqlParameterSource()
                         .addValue("url", url)
                         .addValue("id", speciesId));
+        birdPhotoService.upsertOfficialCover(speciesId, url);
         return url;
     }
 }

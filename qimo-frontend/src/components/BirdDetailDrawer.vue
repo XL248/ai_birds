@@ -15,6 +15,7 @@ import {
   X
 } from 'lucide-vue-next'
 import { api } from '../api.js'
+import BirdAlbumSection from './BirdAlbumSection.vue'
 import { useSessionStore } from '../stores/session.js'
 
 const props = defineProps({
@@ -23,7 +24,7 @@ const props = defineProps({
   error: { type: String, default: '' },
   sessionId: { type: Number, default: null }
 })
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'open-album-photo'])
 const session = useSessionStore()
 const status = ref({ observed: false, observationCount: 0, favorited: false })
 const comments = ref([])
@@ -36,7 +37,8 @@ const observationForm = ref({
   observedAt: todayValue(),
   location: '',
   quantity: 1,
-  note: ''
+  note: '',
+  publishToGallery: false
 })
 const detailBusy = ref(false)
 const actionBusy = ref('')
@@ -101,6 +103,7 @@ async function saveObservation() {
   actionError.value = ''
   actionBusy.value = 'observation'
   try {
+    const publishToGallery = Boolean(observationForm.value.publishToGallery)
     let photoUrl = ''
     if (observationPhoto.value) {
       const upload = new FormData()
@@ -122,10 +125,13 @@ async function saveObservation() {
       observedAt: todayValue(),
       location: '',
       quantity: 1,
-      note: ''
+      note: '',
+      publishToGallery: false
     }
     clearObservationPhoto()
-    actionMessage.value = result.message || '观察记录已保存。'
+    actionMessage.value = publishToGallery
+      ? '观察记录已保存，照片已提交到公开图集审核。'
+      : result.message || '观察记录已保存。'
   } catch (error) {
     actionError.value = error.message || '观察记录保存失败。'
   } finally {
@@ -276,6 +282,11 @@ onBeforeUnmount(() => {
               <div><dt><Shield :size="15" />保护级别</dt><dd>{{ bird.protectionLevel }}</dd></div>
             </dl>
 
+            <BirdAlbumSection
+              :bird="bird"
+              @open-photo="(photos, index) => emit('open-album-photo', photos, index)"
+            />
+
             <section class="drawer-observation">
               <div class="drawer-section-heading">
                 <div><strong>我的观察</strong><small>记录一次相遇</small></div>
@@ -308,6 +319,11 @@ onBeforeUnmount(() => {
                   <button class="observation-photo-button" type="button" @click="observationPhotoInput?.click()"><Camera :size="14" />{{ observationPhoto ? '更换观察照片' : '添加观察照片（可选）' }}</button>
                   <button v-if="observationPhoto" class="observation-photo-remove" type="button" @click="clearObservationPhoto">移除</button>
                 </div>
+                <label v-if="observationPhoto" class="gallery-publish-option">
+                  <input v-model="observationForm.publishToGallery" type="checkbox" />
+                  <span>同时投稿到“{{ bird.commonName }}”公开图集</span>
+                  <small>提交后需要审核，审核通过才会公开显示。</small>
+                </label>
                 <div class="observation-form-actions">
                   <button class="button button-small button-outline" type="button" @click="showObservationForm = false">取消</button>
                   <button class="button button-small button-primary" type="submit" :disabled="actionBusy === 'observation'">保存观察</button>
@@ -398,6 +414,10 @@ onBeforeUnmount(() => {
 .observation-photo-preview { width: 100%; height: 110px; border: 1px solid #dce5de; background-color: #eef3ef; background-position: center; background-repeat: no-repeat; background-size: cover; }
 .observation-photo-button, .observation-photo-remove { min-height: 31px; display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; border: 1px solid #d4dfd7; background: #fff; color: #587061; font-size: 9px; cursor: pointer; }
 .observation-photo-remove { color: #9a6651; }
+.gallery-publish-option { display: grid; grid-template-columns: 17px minmax(0, 1fr); align-items: center; gap: 2px 5px; padding: 9px; border: 1px solid #d9e4dc; background: #f5f9f6; }
+.gallery-publish-option input { width: 14px; min-height: 14px; margin: 0; }
+.gallery-publish-option span { color: #466351; font-size: 9px; }
+.gallery-publish-option small { grid-column: 2; color: #87958c; font-size: 8px; line-height: 1.5; }
 .observation-form-actions { display: flex; justify-content: end; gap: 7px; }
 .observation-form-actions .button { min-height: 33px; font-size: 9px; }
 .drawer-action-message, .drawer-action-error { margin: 9px 0 0; font-size: 9px; }

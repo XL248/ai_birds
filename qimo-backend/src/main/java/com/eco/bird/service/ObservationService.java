@@ -1,5 +1,6 @@
 package com.eco.bird.service;
 
+import com.eco.bird.birdcatalog.BirdPhotoService;
 import com.eco.bird.dto.ObservationDTO;
 import com.eco.bird.dto.ObservationSessionDTO;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ObservationService {
     private final NamedParameterJdbcTemplate jdbc;
+    private final BirdPhotoService birdPhotoService;
 
     @Transactional
     public ObservationDTO create(
@@ -32,7 +34,8 @@ public class ObservationService {
             String location,
             Integer quantity,
             String note,
-            String photoUrl) {
+            String photoUrl,
+            boolean publishToGallery) {
         SpeciesRef species = resolveSpecies(speciesId, birdName);
         validateSession(userId, sessionId);
         LocalDate date;
@@ -68,7 +71,14 @@ public class ObservationService {
                 """, parameters);
         Long id = jdbc.queryForObject(
                 "SELECT LAST_INSERT_ID()", new MapSqlParameterSource(), Long.class);
-        return findById(userId, id);
+        ObservationDTO observation = findById(userId, id);
+        if (publishToGallery && observation != null) {
+            birdPhotoService.publishObservation(
+                    userId, observation.getId(), observation.getSpeciesId(),
+                    observation.getPhotoUrl(), observation.getNote(),
+                    observation.getObservedAt());
+        }
+        return observation;
     }
 
     @Transactional(readOnly = true)

@@ -3,7 +3,9 @@ import vue from '@vitejs/plugin-vue'
 import projectConfig from './qimo.config.json'
 import { fileURLToPath, URL } from 'node:url'
 
-const backend = projectConfig.apiBase?.trim() || 'http://localhost:8080'
+const backend = process.env.VITE_PROXY_TARGET?.trim()
+  || projectConfig.apiBase?.trim()
+  || 'http://localhost:8080'
 
 export default defineConfig({
   plugins: [vue()],

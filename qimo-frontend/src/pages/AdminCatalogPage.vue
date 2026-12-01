@@ -13,9 +13,11 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
-  Server
+  Server,
+  Trash2
 } from 'lucide-vue-next'
 import { api } from '../api.js'
+import BirdPhotoLightbox from '../components/BirdPhotoLightbox.vue'
 
 const items = ref([])
 const q = ref('')
@@ -41,11 +43,24 @@ const aiSize = 10
 const aiTotal = ref(0)
 const aiTotalPages = ref(0)
 const aiActionBusy = ref(null)
+const photos = ref([])
+const photoStats = ref({ total: 0, pending: 0, approved: 0, observations: 0 })
+const photoStatus = ref('PENDING')
+const photoQuery = ref('')
+const photoPage = ref(1)
+const photoTotal = ref(0)
+const photoTotalPages = ref(0)
+const photoLoading = ref(false)
+const photoError = ref('')
+const photoActionBusy = ref(null)
+const photoLightboxPhotos = ref([])
+const photoLightboxIndex = ref(0)
 
 onMounted(() => {
   load()
   loadHealth()
   loadAiClasses()
+  loadPhotos()
 })
 
 async function load() {
@@ -174,8 +189,72 @@ function statusLabel(status) {
     PENDING: '待审核',
     IGNORED: '已忽略',
     MATCHED: '已映射',
-    IMPORTED: '本次收录'
+    IMPORTED: '本次收录',
+    APPROVED: '已通过',
+    REJECTED: '已驳回'
   }[status] || status
+}
+
+async function loadPhotos() {
+  photoLoading.value = true
+  photoError.value = ''
+  const params = new URLSearchParams({
+    status: photoStatus.value,
+    page: String(photoPage.value),
+    size: '12'
+  })
+  if (photoQuery.value.trim()) params.set('q', photoQuery.value.trim())
+  try {
+    const result = await api.get(`/api/admin/catalog/photos?${params}`)
+    const page = result.page || {}
+    photos.value = page.items || []
+    photoTotal.value = Number(page.total) || 0
+    photoTotalPages.value = Math.ceil(photoTotal.value / Math.max(1, Number(page.size) || 12))
+    photoStats.value = result.stats || photoStats.value
+  } catch (requestError) {
+    photoError.value = requestError.message || '图集审核数据加载失败。'
+  } finally {
+    photoLoading.value = false
+  }
+}
+
+function choosePhotoStatus() {
+  photoPage.value = 1
+  loadPhotos()
+}
+
+async function reviewPhoto(item, action) {
+  if (photoActionBusy.value) return
+  if (action === 'delete'
+      && !window.confirm(`永久删除“${item.speciesName}”的这张图集照片？`)) return
+  photoActionBusy.value = `${item.id}:${action}`
+  error.value = ''
+  notice.value = ''
+  try {
+    let result
+    if (action === 'delete') {
+      result = await api.delete(`/api/admin/catalog/photos/${item.id}`)
+    } else {
+      result = await api.post(`/api/admin/catalog/photos/${item.id}/${action}`, {})
+    }
+    await Promise.all([loadPhotos(), load()])
+    notice.value = result.message || '图集审核状态已更新。'
+  } catch (requestError) {
+    error.value = requestError.message || '图集审核操作失败。'
+  } finally {
+    photoActionBusy.value = null
+  }
+}
+
+function changePhotoPage(nextPage) {
+  if (nextPage < 1 || (photoTotalPages.value && nextPage > photoTotalPages.value)) return
+  photoPage.value = nextPage
+  loadPhotos()
+}
+
+function openPhotoPreview(item) {
+  photoLightboxPhotos.value = [item]
+  photoLightboxIndex.value = 0
 }
 </script>
 
@@ -227,6 +306,10 @@ function statusLabel(status) {
         AI 未收录审核
         <span v-if="aiCatalog.pending">{{ aiCatalog.pending }}</span>
       </button>
+      <button type="button" :class="{ active: activeTab === 'photos' }" @click="activeTab = 'photos'">
+        图集审核
+        <span v-if="photoStats.pending">{{ photoStats.pending }}</span>
+      </button>
     </div>
 
     <template v-if="activeTab === 'species'">
@@ -268,7 +351,7 @@ function statusLabel(status) {
     </div>
     </template>
 
-    <template v-else>
+    <template v-else-if="activeTab === 'ai-classes'">
       <div class="admin-catalog-toolbar ai-review-toolbar">
         <label><Search :size="16" /><input v-model="aiQuery" type="search" placeholder="搜索 AI 名称、学名、目或科" @keyup.enter="aiPage = 1; loadAiClasses()" /></label>
         <select v-model="aiStatus" @change="chooseAiStatus(aiStatus)">
@@ -338,9 +421,64 @@ function statusLabel(status) {
       </div>
     </template>
 
+    <template v-else>
+      <div class="admin-catalog-toolbar ai-review-toolbar">
+        <label><Search :size="16" /><input v-model="photoQuery" type="search" placeholder="搜索物种、照片说明或投稿人" @keyup.enter="photoPage = 1; loadPhotos()" /></label>
+        <select v-model="photoStatus" @change="choosePhotoStatus">
+          <option value="PENDING">待审核</option>
+          <option value="APPROVED">已通过</option>
+          <option value="REJECTED">已驳回</option>
+          <option value="ALL">全部照片</option>
+        </select>
+        <button class="button button-primary" type="button" @click="photoPage = 1; loadPhotos()">刷新列表</button>
+      </div>
+      <div class="catalog-status-row">
+        <span class="catalog-counts">共 {{ photoStats.total }} 张 · 待审核 {{ photoStats.pending }} · 已通过 {{ photoStats.approved }} · 观察投稿 {{ photoStats.observations }}</span>
+        <strong>当前筛选 {{ photoTotal }} 条</strong>
+      </div>
+      <div v-if="photoLoading" class="loading-state"><LoaderCircle class="spin" :size="20" /> 正在读取图集投稿…</div>
+      <p v-else-if="photoError" class="form-message is-error">{{ photoError }}</p>
+      <div v-else-if="!photos.length" class="ai-review-empty">
+        <CheckCircle2 :size="24" />
+        <strong>当前筛选下没有照片</strong>
+        <span>用户投稿和观察照片会在这里等待审核。</span>
+      </div>
+      <div v-else class="photo-review-list">
+        <article v-for="item in photos" :key="item.id" class="photo-review-row">
+          <button class="photo-review-thumb" type="button" @click="openPhotoPreview(item)">
+            <img :src="item.thumbnailUrl || item.imageUrl" :alt="item.caption || item.speciesName" loading="lazy" />
+          </button>
+          <div class="photo-review-copy">
+            <p>{{ item.speciesName }} · {{ item.sourceType === 'OBSERVATION' ? '观察投稿' : item.sourceType === 'OFFICIAL' ? '官方照片' : '用户投稿' }}</p>
+            <h2>{{ item.caption || `${item.speciesName}照片` }}</h2>
+            <small>{{ item.photographer || '未署名' }}<template v-if="item.observedAt"> · {{ item.observedAt }}</template></small>
+          </div>
+          <span class="ai-review-status" :class="`status-${item.reviewStatus.toLowerCase()}`">{{ statusLabel(item.reviewStatus) }}</span>
+          <div class="ai-review-actions">
+            <button v-if="item.reviewStatus === 'PENDING'" class="button button-small button-primary" type="button" :disabled="Boolean(photoActionBusy)" @click="reviewPhoto(item, 'approve')">通过</button>
+            <button v-if="item.reviewStatus === 'PENDING'" class="button button-small button-outline" type="button" :disabled="Boolean(photoActionBusy)" @click="reviewPhoto(item, 'reject')">驳回</button>
+            <button v-if="item.reviewStatus === 'APPROVED' && !item.cover" class="button button-small button-outline" type="button" :disabled="Boolean(photoActionBusy)" @click="reviewPhoto(item, 'cover')">设为封面</button>
+            <button v-if="item.reviewStatus === 'APPROVED' && item.cover" class="photo-cover-label">当前封面</button>
+            <button class="photo-delete-button" type="button" :disabled="Boolean(photoActionBusy)" aria-label="删除照片" @click="reviewPhoto(item, 'delete')"><Trash2 :size="14" /></button>
+          </div>
+        </article>
+      </div>
+      <div v-if="photoTotalPages > 1" class="ai-review-pagination">
+        <button type="button" :disabled="photoPage <= 1" @click="changePhotoPage(photoPage - 1)">上一页</button>
+        <span>第 {{ photoPage }} / {{ photoTotalPages }} 页</span>
+        <button type="button" :disabled="photoPage >= photoTotalPages" @click="changePhotoPage(photoPage + 1)">下一页</button>
+      </div>
+    </template>
+
     <p v-if="notice" class="inline-notice">{{ notice }}</p>
     <p v-if="error" class="form-message is-error">{{ error }}</p>
   </section>
+  <BirdPhotoLightbox
+    v-if="photoLightboxPhotos.length"
+    :photos="photoLightboxPhotos"
+    :start-index="photoLightboxIndex"
+    @close="photoLightboxPhotos = []"
+  />
 </template>
 
 <style scoped>
@@ -396,7 +534,8 @@ function statusLabel(status) {
 .ai-review-copy em { display: block; margin-top: 3px; color: #75867c; font-family: Georgia, serif; font-size: 9px; }
 .ai-review-status { padding: 4px 7px; background: #f5edd6; color: #886a2d; font-size: 8px; white-space: nowrap; }
 .ai-review-status.status-ignored { background: #f1efed; color: #7c7771; }
-.ai-review-status.status-matched, .ai-review-status.status-imported { background: #e8f2eb; color: #436d55; }
+.ai-review-status.status-matched, .ai-review-status.status-imported, .ai-review-status.status-approved { background: #e8f2eb; color: #436d55; }
+.ai-review-status.status-rejected { background: #f3e9e5; color: #9b604b; }
 .ai-review-actions { display: flex; align-items: center; justify-content: end; gap: 6px; }
 .ai-review-mapped { color: #668173; font-size: 8px; }
 .ai-review-empty { display: grid; justify-items: center; gap: 6px; padding: 46px 20px; border: 1px solid var(--line); background: #fff; color: #819187; text-align: center; }
@@ -405,6 +544,16 @@ function statusLabel(status) {
 .ai-review-pagination { display: flex; align-items: center; justify-content: center; gap: 14px; padding-top: 15px; color: #6d8174; font-size: 9px; }
 .ai-review-pagination button { min-height: 32px; padding: 0 12px; border: 1px solid #cbd9cf; background: #fff; color: #456151; font-size: 9px; cursor: pointer; }
 .ai-review-pagination button:disabled { opacity: .42; cursor: default; }
+.photo-review-list { border: 1px solid var(--line); background: #fff; }
+.photo-review-row { min-height: 105px; display: grid; grid-template-columns: 88px minmax(0, 1fr) auto auto; gap: 13px; align-items: center; padding: 11px 13px; border-bottom: 1px solid #e9eee9; }
+.photo-review-row:last-child { border-bottom: 0; }
+.photo-review-thumb { width: 88px; height: 76px; overflow: hidden; padding: 0; border: 0; background: #e9f0eb; cursor: zoom-in; }
+.photo-review-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.photo-review-copy p { margin: 0 0 3px; color: #849188; font-size: 8px; }
+.photo-review-copy h2 { margin: 0; color: #263a30; font-size: 14px; }
+.photo-review-copy small { display: block; margin-top: 4px; color: #75867c; font-size: 8px; }
+.photo-cover-label { padding: 4px 7px; background: #e8f2eb; color: #436d55; font-size: 8px; }
+.photo-delete-button { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid #e2c9c1; background: #fff; color: #a35443; cursor: pointer; }
 @media (max-width: 760px) {
   .ai-health-grid { grid-template-columns: 1fr; }
   .admin-catalog-toolbar { align-items: stretch; flex-direction: column; }
@@ -416,5 +565,8 @@ function statusLabel(status) {
   .catalog-upload { grid-column: 3; grid-row: 1; }
   .ai-review-row { grid-template-columns: minmax(0, 1fr) auto; }
   .ai-review-actions { grid-column: 1 / -1; justify-content: start; }
+  .photo-review-row { grid-template-columns: 76px minmax(0, 1fr) auto; }
+  .photo-review-thumb { width: 76px; height: 66px; }
+  .photo-review-row .ai-review-actions { grid-column: 1 / -1; }
 }
 </style>

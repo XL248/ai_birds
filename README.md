@@ -138,6 +138,21 @@ $env:QIMO_SMOKE_IMAGE = "C:\path\to\bird.jpg"
 npm run smoke:ai
 ```
 
+### 鸟类图集
+
+每个鸟类卡片都有独立图集：
+
+- 未展开时显示流动缩略图带，最多展示 4 张预览。
+- 展开后在当前卡片下方显示完整网格，支持继续加载。
+- 点击缩略图或图集照片进入灯箱浏览。
+- 详情抽屉内同样展示物种图集。
+- 管理员可以直接上传官方照片。
+- 普通用户的观察照片可选择投稿，审核通过后才公开。
+- `/admin/catalog` 增加“图集审核”分区，支持通过、驳回、设封面和删除。
+
+图集数据存放在 `bird_photo` 表；`bird_species.image_url` 继续作为主图兜底。
+上传时会保留最长边 1600 px 的展示图，并生成 480 px 缩略图。
+
 Vite 会把 `/api/**` 反向代理到 `http://localhost:8080`。
 登录后前端使用 `Authorization: Bearer <access-token>`，并通过 Refresh Token 自动续签。
 

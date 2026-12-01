@@ -17,6 +17,9 @@ import java.util.UUID;
 
 @Service
 public class MediaStorageService {
+    private static final int FULL_MAX_SIZE = 1600;
+    private static final int THUMBNAIL_MAX_SIZE = 480;
+
     private final Path uploadRoot;
 
     public MediaStorageService(@Value("${app.upload-dir:uploads}") String uploadDir) {
@@ -24,6 +27,10 @@ public class MediaStorageService {
     }
 
     public String store(String category, MultipartFile file) {
+        return storeGalleryImage(category, file).imageUrl();
+    }
+
+    public StoredImage storeGalleryImage(String category, MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("请选择图片");
         }
@@ -48,20 +55,94 @@ public class MediaStorageService {
                 throw new IllegalArgumentException("图片分类不正确");
             }
             Files.createDirectories(directory);
-            String filename = UUID.randomUUID() + ".jpg";
+            String token = UUID.randomUUID().toString();
+            String filename = token + ".jpg";
+            String thumbnailFilename = token + "_thumb.jpg";
             Path target = directory.resolve(filename);
-
-            BufferedImage output = new BufferedImage(
-                    source.getWidth(), source.getHeight(), BufferedImage.TYPE_INT_RGB);
-            Graphics2D graphics = output.createGraphics();
-            graphics.setColor(Color.WHITE);
-            graphics.fillRect(0, 0, output.getWidth(), output.getHeight());
-            graphics.drawImage(source, 0, 0, null);
-            graphics.dispose();
-            ImageIO.write(output, "jpg", target.toFile());
-            return "/uploads/" + safeCategory + "/" + filename;
+            Path thumbnailTarget = directory.resolve(thumbnailFilename);
+            BufferedImage full = resize(source, FULL_MAX_SIZE);
+            BufferedImage thumbnail = resize(source, THUMBNAIL_MAX_SIZE);
+            writeJpeg(full, target);
+            writeJpeg(thumbnail, thumbnailTarget);
+            return new StoredImage(
+                    "/uploads/" + safeCategory + "/" + filename,
+                    "/uploads/" + safeCategory + "/" + thumbnailFilename,
+                    full.getWidth(),
+                    full.getHeight(),
+                    Files.size(target));
         } catch (IOException exception) {
             throw new IllegalArgumentException("图片保存失败");
+        }
+    }
+
+    public String thumbnailUrl(String imageUrl) {
+        if (imageUrl == null || imageUrl.isBlank()) {
+            return "";
+        }
+        int query = imageUrl.indexOf('?');
+        String path = query >= 0 ? imageUrl.substring(0, query) : imageUrl;
+        if (!path.endsWith(".jpg")) {
+            return imageUrl;
+        }
+        String thumbnailUrl = path.substring(0, path.length() - 4) + "_thumb.jpg";
+        if (!thumbnailUrl.startsWith("/uploads/")) {
+            return imageUrl;
+        }
+        Path target = uploadRoot.resolve(
+                thumbnailUrl.substring("/uploads/".length())).normalize();
+        return target.startsWith(uploadRoot) && Files.exists(target)
+                ? thumbnailUrl
+                : imageUrl;
+    }
+
+    public void deleteByUrl(String imageUrl) {
+        if (imageUrl == null || !imageUrl.startsWith("/uploads/")) {
+            return;
+        }
+        String path = imageUrl.substring("/uploads/".length());
+        Path target = uploadRoot.resolve(path).normalize();
+        if (!target.startsWith(uploadRoot)) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(target);
+            if (path.endsWith(".jpg")) {
+                Path thumbnail = uploadRoot.resolve(
+                        path.substring(0, path.length() - 4) + "_thumb.jpg").normalize();
+                if (thumbnail.startsWith(uploadRoot)) {
+                    Files.deleteIfExists(thumbnail);
+                }
+            }
+        } catch (IOException ignored) {
+            // The database record is authoritative; orphaned files can be cleaned separately.
+        }
+    }
+
+    private BufferedImage resize(BufferedImage source, int maxSize) {
+        int width = source.getWidth();
+        int height = source.getHeight();
+        double scale = Math.min(1.0, maxSize / (double) Math.max(width, height));
+        int targetWidth = Math.max(1, (int) Math.round(width * scale));
+        int targetHeight = Math.max(1, (int) Math.round(height * scale));
+        BufferedImage output = new BufferedImage(
+                targetWidth, targetHeight, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = output.createGraphics();
+        graphics.setColor(Color.WHITE);
+        graphics.fillRect(0, 0, targetWidth, targetHeight);
+        graphics.setRenderingHint(
+                java.awt.RenderingHints.KEY_INTERPOLATION,
+                java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        graphics.setRenderingHint(
+                java.awt.RenderingHints.KEY_RENDERING,
+                java.awt.RenderingHints.VALUE_RENDER_QUALITY);
+        graphics.drawImage(source, 0, 0, targetWidth, targetHeight, null);
+        graphics.dispose();
+        return output;
+    }
+
+    private void writeJpeg(BufferedImage image, Path target) throws IOException {
+        if (!ImageIO.write(image, "jpg", target.toFile())) {
+            throw new IOException("JPEG encoder unavailable");
         }
     }
 }

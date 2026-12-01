@@ -343,6 +343,14 @@ app.ai.chat-rate-min-interval-seconds=2
 | POST | `/api/admin/catalog/ai-classes/{id}/import` | `bird.catalog.manage` | 将 AI 类别收录为图鉴物种 |
 | POST | `/api/admin/catalog/ai-classes/{id}/ignore` | `bird.catalog.manage` | 忽略未收录类别 |
 | POST | `/api/admin/catalog/ai-classes/{id}/restore` | `bird.catalog.manage` | 恢复已忽略类别 |
+| GET | `/api/birds/{slug}/photos` | 公开 | 分页读取物种公开图集 |
+| POST | `/api/birds/{speciesId}/photos` | `social.checkin` | 上传官方照片或提交社区投稿 |
+| DELETE | `/api/birds/{speciesId}/photos/{photoId}` | 登录用户 | 删除本人照片，管理员可删除任意照片 |
+| GET | `/api/admin/catalog/photos` | `bird.catalog.manage` | 查询图集审核列表和统计 |
+| POST | `/api/admin/catalog/photos/{id}/approve` | `bird.catalog.manage` | 审核通过并公开 |
+| POST | `/api/admin/catalog/photos/{id}/reject` | `bird.catalog.manage` | 驳回照片 |
+| POST | `/api/admin/catalog/photos/{id}/cover` | `bird.catalog.manage` | 设为物种封面 |
+| DELETE | `/api/admin/catalog/photos/{id}` | `bird.catalog.manage` | 管理员删除照片 |
 
 上传图片会重新编码为 JPEG，以移除 EXIF 元数据。默认保存到
 `qimo-backend/uploads/`，可通过 `APP_UPLOAD_DIR` 修改。
@@ -366,6 +374,16 @@ AI sidecar 仅监听 `127.0.0.1`，不向公网暴露；原始图片不落库。
 `ai_class_catalog` 保存 `PENDING / IGNORED / MATCHED / IMPORTED` 审核状态。
 管理员把未收录类别加入图鉴时，后端自动补齐缺失的目和科、生成唯一 slug，
 随后重新匹配 `matched_species_id`。忽略操作可恢复，不会直接删除 AI 类别。
+
+### 鸟类图集
+
+`bird_photo` 支持 `OFFICIAL / OBSERVATION / COMMUNITY` 三种来源，以及
+`PENDING / APPROVED / REJECTED` 审核状态。现有 `bird_species.image_url`
+会在启动时回填为官方照片，同时继续作为无图集封面时的兜底。
+
+搜索接口只批量返回 `photoCount` 和最多 4 张 `previewPhotos`；完整照片由
+`/api/birds/{slug}/photos` 分页读取。上传文件会生成展示图和 `_thumb.jpg`
+缩略图。观察记录请求增加 `publishToGallery`，为 `true` 时自动创建待审核观察图集照片。
 
 ---
 

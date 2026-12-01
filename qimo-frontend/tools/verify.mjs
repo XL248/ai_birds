@@ -144,6 +144,24 @@ check('AI 识别展示科级结果与知识事实',
   identifySource.includes('familyCandidates')
   && identifySource.includes('knowledgeFacts')
   && identifySource.includes('referenceImages'))
+const catalogPageSource = readFileSync(
+  join(ROOT, 'src', 'pages', 'BirdCatalogPage.vue'), 'utf8')
+const detailDrawerSource = readFileSync(
+  join(ROOT, 'src', 'components', 'BirdDetailDrawer.vue'), 'utf8')
+check('鸟类卡片支持流动图集预览和展开全部',
+  catalogPageSource.includes('BirdAlbumSection')
+  && catalogPageSource.includes('bird-gallery-flow')
+  && catalogPageSource.includes('展开全部')
+  && catalogPageSource.includes('bird.photoCount'))
+check('鸟类卡片支持图集灯箱',
+  catalogPageSource.includes('BirdPhotoLightbox')
+  && existsSync(join(ROOT, 'src', 'components', 'BirdPhotoLightbox.vue')))
+check('鸟类详情抽屉展示完整图集',
+  detailDrawerSource.includes('BirdAlbumSection')
+  && detailDrawerSource.includes('open-album-photo'))
+check('观察照片可投稿到公开图集',
+  detailDrawerSource.includes('publishToGallery')
+  && detailDrawerSource.includes('同时投稿'))
 const adminCatalogSource = readFileSync(
   join(ROOT, 'src', 'pages', 'AdminCatalogPage.vue'), 'utf8')
 check('物种审核页支持 AI 类别目录同步',
@@ -158,6 +176,12 @@ check('物种审核页支持未收录类别审核',
   && adminCatalogSource.includes("reviewAiClass(item, 'import')")
   && adminCatalogSource.includes("reviewAiClass(item, 'ignore')")
   && adminCatalogSource.includes("reviewAiClass(item, 'restore')"))
+check('管理页支持图集审核、封面和删除',
+  adminCatalogSource.includes('/api/admin/catalog/photos')
+  && adminCatalogSource.includes("reviewPhoto(item, 'approve')")
+  && adminCatalogSource.includes("reviewPhoto(item, 'reject')")
+  && adminCatalogSource.includes("reviewPhoto(item, 'cover')")
+  && adminCatalogSource.includes("reviewPhoto(item, 'delete')"))
 check('Vue 应用接入鸟类知识问答',
   readFileSync(join(ROOT, 'src', 'App.vue'), 'utf8').includes('BirdChatPanel')
   && existsSync(join(ROOT, 'src', 'components', 'BirdChatPanel.vue'))
