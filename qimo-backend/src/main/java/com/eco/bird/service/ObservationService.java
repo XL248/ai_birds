@@ -104,6 +104,63 @@ public class ObservationService {
                 this::mapObservation);
     }
 
+    /**
+     * 本地观察动态：按地点关键词（城市名）聚合最近 N 天里被记录到的物种。
+     * 供首页「本地最近记录」使用，不需要登录。
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> localActivity(String keyword, int days) {
+        int window = Math.max(1, Math.min(days, 365));
+        String like = "%" + (keyword == null ? "" : keyword.trim()) + "%";
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("keyword", like)
+                .addValue("window", window);
+
+        List<Map<String, Object>> species = jdbc.query("""
+                SELECT s.id,
+                       s.slug,
+                       s.common_name,
+                       COUNT(*) AS record_count,
+                       MAX(o.observed_at) AS last_observed_at,
+                       MAX(o.location) AS location
+                FROM bird_observations o
+                JOIN bird_species s ON s.id = o.species_id
+                WHERE o.location LIKE :keyword
+                  AND o.observed_at >= DATE_SUB(CURDATE(), INTERVAL :window DAY)
+                GROUP BY s.id, s.slug, s.common_name
+                ORDER BY record_count DESC, last_observed_at DESC
+                LIMIT 8
+                """,
+                params,
+                (rs, rowNum) -> {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("id", rs.getInt("id"));
+                    row.put("slug", rs.getString("slug"));
+                    row.put("commonName", rs.getString("common_name"));
+                    row.put("recordCount", rs.getInt("record_count"));
+                    row.put("lastObservedAt", String.valueOf(rs.getDate("last_observed_at")));
+                    row.put("location", rs.getString("location"));
+                    return row;
+                });
+
+        Map<String, Object> summary = jdbc.queryForMap("""
+                SELECT COUNT(*) AS record_count,
+                       COUNT(DISTINCT species_id) AS species_count,
+                       COUNT(DISTINCT location) AS spot_count
+                FROM bird_observations
+                WHERE location LIKE :keyword
+                  AND observed_at >= DATE_SUB(CURDATE(), INTERVAL :window DAY)
+                """, params);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("species", species);
+        result.put("recordCount", ((Number) summary.get("record_count")).intValue());
+        result.put("speciesCount", ((Number) summary.get("species_count")).intValue());
+        result.put("spotCount", ((Number) summary.get("spot_count")).intValue());
+        result.put("windowDays", window);
+        return result;
+    }
+
     @Transactional(readOnly = true)
     public Map<String, Object> status(Integer userId, Integer speciesId, String birdName) {
         SpeciesRef species = resolveSpecies(speciesId, birdName);
@@ -131,8 +188,7 @@ public class ObservationService {
     }
 
     @Transactional(readOnly = true)
-    public int speciesCount(Integer userId) {
-        Integer count = jdbc.queryForObject("""
+    public int speciesCount(Integer userId) {        Integer count = jdbc.queryForObject("""
                 SELECT COUNT(DISTINCT species_id)
                 FROM bird_observations
                 WHERE user_id = :userId

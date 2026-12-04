@@ -274,8 +274,15 @@ function facetLabel(key, value) {
   return facets.value[key].find((item) => item.key === value)?.label || value
 }
 
+function coverUrl(bird) {
+  if (bird.imageUrl) return bird.imageUrl
+  const fallback = bird.previewPhotos?.[0]
+  return fallback ? (fallback.thumbnailUrl || fallback.imageUrl || '') : ''
+}
+
 function imageStyle(bird) {
-  return bird.imageUrl ? { backgroundImage: `url("${bird.imageUrl}")` } : {}
+  const url = coverUrl(bird)
+  return url ? { backgroundImage: `url("${url}")` } : {}
 }
 
 function toggleGallery(bird) {
@@ -422,8 +429,11 @@ function openLightbox(photos, index) {
             :class="{ expanded: expandedSlug === bird.slug }"
           >
             <button type="button" class="bird-result-main" @click="openBird(bird)">
-              <div class="bird-result-image" :style="imageStyle(bird)">
-                <div v-if="!bird.imageUrl" class="bird-result-placeholder"><Bird :size="27" /><span>{{ bird.commonName.slice(0, 1) }}</span></div>
+              <div
+                v-if="coverUrl(bird)"
+                class="bird-result-image"
+                :style="imageStyle(bird)"
+              >
                 <span v-if="bird.representative" class="bird-result-badge">代表</span>
                 <span v-if="bird.photoCount" class="bird-photo-count"><Images :size="12" />{{ bird.photoCount }}</span>
               </div>
@@ -442,7 +452,7 @@ function openLightbox(photos, index) {
               </div>
             </button>
 
-            <div v-if="bird.previewPhotos?.length" class="bird-gallery-preview">
+            <div v-if="bird.previewPhotos?.length > 1" class="bird-gallery-preview">
               <div class="bird-gallery-flow" :class="{ animated: bird.previewPhotos.length > 3 }">
                 <button
                   v-for="(photo, photoIndex) in flowPhotos(bird)"
@@ -622,7 +632,7 @@ function openLightbox(photos, index) {
   .bird-search-shell { padding-block: 17px 55px; }
   .bird-search-banner { min-height: 190px; }
   .bird-search-intro { padding: 15px; }
-  .bird-search-tools { top: 0; padding: 10px; }
+  .bird-search-tools { top: 0; padding: 10px; overflow: visible; }
   .bird-main-search { min-height: 43px; }
   .bird-main-search input { font-size: 11px; }
   .bird-filter-toggle { min-width: 83px; font-size: 11px; }
@@ -630,8 +640,14 @@ function openLightbox(photos, index) {
   .bird-identify-button svg { width: 18px; height: 18px; }
   .bird-search-layout { margin-top: 10px; }
   .bird-results-heading h2 { font-size: 18px; }
-  .bird-search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-  .bird-result-image { height: 118px; }
+  .bird-search-grid { grid-template-columns: 1fr; gap: 12px; }
+  .bird-result-image { height: 196px; }
+  .bird-result-card.expanded { grid-column: auto; }
+  .bird-search-tools { flex-wrap: wrap; gap: 9px; }
+  .bird-main-search { flex: 1 1 100%; min-width: 0; }
+  .bird-identify-button { flex: 1 1 auto; min-width: 0; justify-content: center; font-size: 12px; }
+  .bird-identify-button svg { width: 16px; height: 16px; }
+  .bird-filter-toggle { flex: 0 0 auto; }
   .bird-result-copy { padding: 10px; }
   .bird-result-copy h3 { font-size: 14px; }
   .bird-result-meta { min-height: auto; }

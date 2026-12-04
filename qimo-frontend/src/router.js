@@ -1,11 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import BirdCatalogPage from './pages/BirdCatalogPage.vue'
-import CommunityPage from './pages/CommunityPage.vue'
-import ProfilePage from './pages/ProfilePage.vue'
-import AdminRbacPage from './pages/AdminRbacPage.vue'
-import AdminCatalogPage from './pages/AdminCatalogPage.vue'
-import ForbiddenPage from './pages/ForbiddenPage.vue'
 import { useSessionStore } from './stores/session.js'
+
+const HomePage = () => import('./pages/HomePage.vue')
+const BirdCatalogPage = () => import('./pages/BirdCatalogPage.vue')
+const CommunityPage = () => import('./pages/CommunityPage.vue')
+const ProfilePage = () => import('./pages/ProfilePage.vue')
+const AdminRbacPage = () => import('./pages/AdminRbacPage.vue')
+const AdminCatalogPage = () => import('./pages/AdminCatalogPage.vue')
+const ForbiddenPage = () => import('./pages/ForbiddenPage.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -13,7 +15,7 @@ const router = createRouter({
     return { top: 0 }
   },
   routes: [
-    { path: '/', redirect: '/birds' },
+    { path: '/', component: HomePage },
     { path: '/birds', component: BirdCatalogPage },
     {
       path: '/birds/:slug',

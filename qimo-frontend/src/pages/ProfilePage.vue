@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { ArrowRight, Award, Bird, CalendarDays, Heart, LoaderCircle, LockKeyhole, NotebookPen, RefreshCw, Save, UserRound } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { ArrowRight, Award, Bird, CalendarDays, Heart, LoaderCircle, LockKeyhole, NotebookPen, RefreshCw, Save, UserRound, X } from 'lucide-vue-next'
 import { RouterLink, useRouter } from 'vue-router'
 import EmptyState from '../components/EmptyState.vue'
 import { api } from '../api.js'
@@ -8,6 +8,45 @@ import { useSessionStore } from '../stores/session.js'
 
 const session = useSessionStore()
 const router = useRouter()
+const filmVideo = ref(null)
+const showFilm = ref(true)
+let filmFallbackTimer = null
+
+function lockScroll(locked) {
+  if (typeof document === 'undefined') return
+  document.body.style.overflow = locked ? 'hidden' : ''
+}
+
+/**
+ * 让入场影像在加载元数据后立刻解码出第一帧并开始播放。
+ * 自动播放被策略拦截时会停在黑屏，这里主动 play 一次兜底。
+ */
+function primeFilm() {
+  const el = filmVideo.value
+  if (!el) return
+  el.play?.().catch(() => {
+    /* 被拦截时保留首帧静默展示，用户点一下即可跳过 */
+  })
+}
+
+function dismissFilm() {
+  if (!showFilm.value) return
+  showFilm.value = false
+  lockScroll(false)
+  if (filmFallbackTimer) {
+    clearTimeout(filmFallbackTimer)
+    filmFallbackTimer = null
+  }
+  const el = filmVideo.value
+  if (el) {
+    try { el.pause() } catch { /* 忽略 */ }
+  }
+}
+
+function onFilmKeydown(event) {
+  if (event.key === 'Escape') dismissFilm()
+}
+
 const loading = ref(true)
 const saving = ref(false)
 const changingPassword = ref(false)
@@ -100,8 +139,18 @@ function todayValue() {
 }
 
 onMounted(async () => {
+  lockScroll(true)
+  window.addEventListener('keydown', onFilmKeydown)
+  // 兜底：影像若加载失败或迟迟不结束，8 秒后自动收场
+  filmFallbackTimer = setTimeout(dismissFilm, 8000)
   if (!session.ready) await session.refresh()
   await loadProfile()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onFilmKeydown)
+  if (filmFallbackTimer) clearTimeout(filmFallbackTimer)
+  lockScroll(false)
 })
 
 async function saveProfile() {
@@ -234,4 +283,43 @@ async function changePassword() {
       <RouterLink class="profile-diary-link" :to="{ path: '/community', query: { tab: 'diary' } }"><NotebookPen :size="17" /> 前往社区日记 <ArrowRight :size="16" /></RouterLink>
     </template>
   </section>
+
+  <Teleport to="body">
+    <Transition name="film-fade">
+      <div
+        v-if="showFilm"
+        class="film-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-label="个人中心入场动画"
+        @click="dismissFilm"
+      >
+        <video
+          ref="filmVideo"
+          class="film-overlay-video"
+          src="/media/profile-intro.mp4"
+          autoplay
+          muted
+          playsinline
+          preload="auto"
+          @loadedmetadata="primeFilm"
+          @ended="dismissFilm"
+          @error="dismissFilm"
+        ></video>
+        <div class="film-overlay-veil"></div>
+        <div class="film-overlay-copy">
+          <p class="film-overlay-eyebrow">WELCOME BACK, OBSERVER</p>
+          <h2>欢迎回到这片林子</h2>
+          <p>你的档案正在展开</p>
+        </div>
+        <span class="film-overlay-corner tl"></span>
+        <span class="film-overlay-corner tr"></span>
+        <span class="film-overlay-corner bl"></span>
+        <span class="film-overlay-corner br"></span>
+        <button class="film-skip" type="button" @click.stop="dismissFilm">
+          跳过 <X :size="15" />
+        </button>
+      </div>
+    </Transition>
+  </Teleport>
 </template>

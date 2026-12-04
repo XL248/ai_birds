@@ -1,0 +1,23 @@
+# ---- 本地开发临时产物（不纳入版本库） ----
+_backup/
+_shots/
+_gen/
+_chrome-prof*/
+
+# 运行日志
+*.log
+
+# 根目录散落的临时改写文件
+_tmp_*
+
+# 依赖与构建产物
+node_modules/
+dist/
+target/
+
+# IDE / 系统
+.idea/workspace.xml
+.idea/shelf/
+*.iml
+.DS_Store
+Thumbs.db

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -58,6 +59,7 @@ public class SecurityConfig {
                                 "/api/social/bird-status",
                                 "/api/social/comments",
                                 "/api/social/diaries",
+                                "/api/social/local-activity",
                                 "/api/social/diary/*",
                                 "/api/social/leaderboard",
                                 "/api/social/achievements")
@@ -78,6 +80,22 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    /**
+     * RbacAuthenticationFilter 是 @Component，Spring Boot 会把它同时注册成 Servlet 容器过滤器。
+     * 那个实例在 Spring Security 过滤器链之前执行，设置好的 SecurityContext 随后会被
+     * SecurityContextHolderFilter 用「无状态」的空上下文覆盖掉，导致所有带 Bearer Token 的
+     * 请求最后都被判定成「请先登录」。
+     *
+     * 这里关掉容器级自动注册，只保留 SecurityFilterChain 里的那一个实例。
+     */
+    @Bean
+    public FilterRegistrationBean<RbacAuthenticationFilter> rbacAuthenticationFilterRegistration(
+            RbacAuthenticationFilter filter) {
+        FilterRegistrationBean<RbacAuthenticationFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     private void writeError(HttpServletResponse response, int status, String message)

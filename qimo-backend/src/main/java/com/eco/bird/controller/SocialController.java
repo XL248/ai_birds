@@ -125,6 +125,17 @@ public class SocialController {
                 "speciesCount", observationService.speciesCount(userId)));
     }
 
+    @GetMapping("/local-activity")
+    public ResponseEntity<Map<String, Object>> localActivity(
+            @RequestParam(defaultValue = "") String city,
+            @RequestParam(defaultValue = "7") int days) {
+        Map<String, Object> activity = observationService.localActivity(city, days);
+        Map<String, Object> body = new LinkedHashMap<>(activity);
+        body.put("success", true);
+        body.put("city", city);
+        return ResponseEntity.ok(body);
+    }
+
     @DeleteMapping("/observation/{id}")
     @PreAuthorize("hasAuthority('social.checkin')")
     public ResponseEntity<Map<String, Object>> deleteObservation(

@@ -112,7 +112,7 @@ public interface RbacMapper {
             JOIN sys_user_role ur ON ur.role_id = r.id
             WHERE ur.user_id = #{userId}
               AND r.status = 'ACTIVE'
-            ORDER BY r.id
+            ORDER BY r.code
             """)
     List<String> findRoleCodesByUser(@Param("userId") Integer userId);
 
@@ -125,7 +125,7 @@ public interface RbacMapper {
             WHERE ur.user_id = #{userId}
               AND r.status = 'ACTIVE'
               AND p.status = 'ACTIVE'
-            ORDER BY p.sort_order, p.id
+            ORDER BY p.code
             """)
     List<String> findPermissionCodesByUser(@Param("userId") Integer userId);
 
