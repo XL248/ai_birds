@@ -1,0 +1,1168 @@
+/* ==========================================================================
+   羽翼守望者 · 漫画风皮肤（Comic Skin）
+   --------------------------------------------------------------------------
+   语言：赛璐璐平涂 + 墨线描边 + 半调网点 + 拟声拟态
+   原则：所有规则用 :where() 保持 0 特异性，任何页面原有 scoped 样式都能覆盖
+   挂在末尾，配合 style.css 的 token 层与 style.catalog.css 共用
+   ========================================================================== */
+
+/* 引入漫画字体（无外网依赖时优雅降级到系统黑体） */
+@font-face {
+  font-family: 'Comic Cn Fallback';
+  src: local('Yuanti SC'), local('Yuanti TC'), local('STYuanti'), local('YouYuan'),
+       local('Source Han Sans SC'), local('Microsoft YaHei');
+  font-display: swap;
+}
+
+:root {
+  /* 漫画专属色板 */
+  --comic-ink: #16261d;
+  --comic-ink-soft: #33473c;
+  --comic-paper: #fdfbf3;
+  --comic-paper-warm: #f7f2e3;
+  --comic-sky: #d8ecf7;
+  --comic-sky-deep: #b6d9ec;
+  --comic-leaf: #8fd08a;
+  --comic-leaf-deep: #57ad6a;
+  --comic-sun: #ffd44d;
+  --comic-sun-deep: #ffb420;
+  --comic-clay: #f2833f;
+  --comic-berry: #e5604c;
+  --comic-cream: #fff8e4;
+
+  --comic-line: 2.5px;
+  --comic-line-thin: 1.8px;
+  --comic-radius: 20px;
+  --comic-radius-sm: 13px;
+  --comic-shadow: 6px 6px 0 var(--comic-ink);
+  --comic-shadow-sm: 3px 3px 0 var(--comic-ink);
+  --comic-shadow-lg: 9px 9px 0 var(--comic-ink);
+
+  /* 网点：45° 斜向半调 */
+  --comic-dot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Ccircle cx='3' cy='3' r='1.5' fill='%2316261d' fill-opacity='0.16'/%3E%3C/svg%3E");
+  --comic-dot-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Ccircle cx='3.5' cy='3.5' r='1.2' fill='%2316261d' fill-opacity='0.1'/%3E%3C/svg%3E");
+  /* 速度线 */
+  --comic-speed: repeating-linear-gradient(115deg, rgba(22,38,29,.13) 0 2px, transparent 2px 11px);
+}
+
+/* ---------- 1. 画纸底：暖米色 + 网点 + 斜纹 ---------- */
+body {
+  background-color: var(--comic-paper);
+  background-image:
+    var(--comic-dot-light),
+    radial-gradient(1000px 520px at 10% -6%, #e8f5ec, transparent 66%),
+    radial-gradient(880px 460px at 94% 0%, var(--comic-cream), transparent 64%);
+  color: var(--comic-ink-soft);
+}
+
+/* 沉底森林保留但降到画纸深度 */
+.app-shell::before { opacity: .26 !important; filter: grayscale(.2) sepia(.14) saturate(1.1); }
+.app-shell::after {
+  background:
+    radial-gradient(1100px 520px at 14% -6%, rgba(216,236,247,.7), transparent 66%),
+    radial-gradient(920px 460px at 92% 2%, rgba(255,248,228,.82), transparent 64%),
+    linear-gradient(180deg, rgba(253,251,243,.3) 0%, rgba(253,251,243,.86) 44%, rgba(253,251,243,1) 68%) !important;
+}
+
+/* ---------- 2. 标题：粗描边 + 硬投影 ---------- */
+:where(h1, h2, h3) {
+  color: var(--comic-ink);
+  font-family: 'Comic Cn Fallback', inherit;
+  letter-spacing: -.018em;
+}
+
+:where(.banner-content h1, .home-hero h1, .detail-hero-copy h1, .hero-copy h1, .page-hero h1) {
+  text-shadow:
+    2px 2px 0 var(--comic-paper), 3px 3px 0 var(--comic-ink);
+  line-height: 1.16 !important;
+}
+
+:where(.eyebrow, .section-label, .nav-caption) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px;
+  border: var(--comic-line-thin) solid var(--comic-ink);
+  border-radius: 999px;
+  background: var(--comic-sun);
+  color: var(--comic-ink);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  box-shadow: 2px 2px 0 var(--comic-ink);
+  transform: rotate(-1deg);
+}
+
+:where(.eyebrow)::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--comic-ink);
+  content: '';
+}
+
+/* ---------- 3. 顶栏：白纸 + 双线 ---------- */
+:where(.site-header) {
+  border-bottom: var(--comic-line) solid var(--comic-ink) !important;
+  background: rgba(253, 251, 243, .9) !important;
+  box-shadow: 0 4px 0 rgba(22, 38, 29, .12);
+}
+
+:where(.brand) {
+  color: var(--comic-ink);
+  font-weight: 800;
+}
+
+:where(.brand-mark) {
+  border: var(--comic-line-thin) solid var(--comic-ink);
+  background: var(--comic-sun);
+  color: var(--comic-ink);
+  box-shadow: 2px 2px 0 var(--comic-ink);
+}
+
+:where(.main-nav a, .main-nav button) {
+  border: var(--comic-line-thin) solid transparent;
+  border-radius: 999px;
+  color: var(--comic-ink-soft);
+  font-weight: 600;
+}
+
+:where(.main-nav a:hover, .main-nav button:hover) {
+  border-color: var(--comic-ink);
+  background: var(--comic-cream);
+  color: var(--comic-ink);
+  box-shadow: var(--comic-shadow-sm);
+}
+
+:where(.main-nav a.active) {
+  border-color: var(--comic-ink);
+  background: var(--comic-sun);
+  color: var(--comic-ink);
+  box-shadow: var(--comic-shadow-sm);
+  font-weight: 800;
+}
+
+:where(.main-nav a.active)::after { display: none; }
+
+:where(.account-link) {
+  border: var(--comic-line-thin) solid var(--comic-ink);
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  box-shadow: 2px 2px 0 var(--comic-ink);
+}
+
+:where(.account-avatar) {
+  border: var(--comic-line-thin) solid var(--comic-ink);
+  background: var(--comic-leaf);
+  color: var(--comic-ink);
+}
+
+/* ---------- 4. 按钮：硬投影 + 按下位移 ---------- */
+:where(.button, .primary-button, .secondary-button, .ghost-button, .icon-button) {
+  border: var(--comic-line-thin) solid var(--comic-ink);
+  border-radius: 999px;
+  font-weight: 700;
+  box-shadow: var(--comic-shadow-sm);
+  transition: transform .1s ease, box-shadow .1s ease, background .15s ease;
+}
+
+:where(.button:hover, .primary-button:hover, .secondary-button:hover, .ghost-button:hover) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--comic-ink);
+}
+
+:where(.button:active, .primary-button:active, .secondary-button:active, .ghost-button:active) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--comic-ink);
+}
+
+:where(.button-primary, .primary-button) {
+  background: var(--comic-leaf-deep) !important;
+  border-color: var(--comic-ink) !important;
+  color: #fff !important;
+  text-shadow: 1px 1px 0 rgba(22,38,29,.35);
+}
+
+:where(.button-outline, .secondary-button) {
+  background: var(--comic-paper) !important;
+  border-color: var(--comic-ink) !important;
+  color: var(--comic-ink) !important;
+}
+
+:where(.icon-button) {
+  border-radius: 50%;
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  box-shadow: 2px 2px 0 var(--comic-ink);
+}
+
+/* ---------- 5. 卡片：白纸 + 圆角 + 硬投影 ---------- */
+:where(.bird-result-card, .bird-card, .quick-link, .journal-form, .journal-aside,
+  .profile-identity, .profile-stats, .profile-records, .settings-section, .sign-in-panel,
+  .leader-card, .ranking-table-wrap, .observation-panel, .metric-card, .surface,
+  .role-card, .permission-group, .permission-editor, .data-scope-panel, .state-card,
+  .ai-health-card, .catalog-table, .auth-modal, .forbidden-page, .permission-overview) {
+  border: var(--comic-line) solid var(--comic-ink) !important;
+  border-radius: var(--comic-radius) !important;
+  background: var(--comic-paper) !important;
+  box-shadow: var(--comic-shadow) !important;
+}
+
+:where(.bird-result-card, .bird-card, .quick-link, .leader-card, .metric-card, .role-card) {
+  transition: transform .16s cubic-bezier(.2, .9, .3, 1.4), box-shadow .16s ease;
+}
+
+:where(.bird-result-card:hover, .bird-card:hover, .quick-link:hover, .leader-card:hover) {
+  transform: translate(-2px, -3px) rotate(-.4deg);
+  box-shadow: var(--comic-shadow-lg) !important;
+}
+
+/* 卡片内的图片区加下墨线 */
+:where(.bird-result-image, .bird-card-image, .catalog-thumb) {
+  border-bottom: var(--comic-line) solid var(--comic-ink);
+  /* 只设底色。绝不能用 background 简写：简写会把内联的 background-image 重置为 none，
+     导致所有鸟类封面全部消失、只剩一片天空蓝 */
+  background-color: var(--comic-sky) !important;
+}
+
+:where(.bird-result-image)::after { display: none; }
+
+/* ---------- 6. 无图占位：赛璐璐天空 + 云 ---------- */
+:where(.bird-result-placeholder) {
+  background:
+    radial-gradient(60px 34px at 30% 34%, #fff 60%, transparent 62%),
+    radial-gradient(46px 26px at 45% 30%, #fff 60%, transparent 62%),
+    radial-gradient(52px 30px at 62% 38%, #fff 58%, transparent 60%),
+    linear-gradient(180deg, var(--comic-sky), var(--comic-sky-deep));
+  color: var(--comic-ink) !important;
+}
+
+:where(.bird-result-placeholder span) {
+  font-weight: 900 !important;
+  opacity: 1 !important;
+  text-shadow: 2px 2px 0 #fff;
+}
+
+/* ---------- 7. 标签 / 徽章：贴纸感 ---------- */
+:where(.bird-result-badge, .bird-photo-count, .change-chip, .status-chip, .package-chip,
+  .collection-stats span, .bird-result-meta span, .entry-bird, .active-filter-chip,
+  .role-card-meta span, .tile-index) {
+  border: var(--comic-line-thin) solid var(--comic-ink) !important;
+  border-radius: 999px !important;
+  background: var(--comic-cream) !important;
+  color: var(--comic-ink) !important;
+  font-weight: 700 !important;
+  box-shadow: 2px 2px 0 rgba(22, 38, 29, .9);
+}
+
+:where(.bird-result-badge, .tile-index) { background: var(--comic-sun) !important; }
+
+:where(.filter-chip-grid button, .family-filter-list button, .scope-department-grid button) {
+  border: var(--comic-line-thin) solid var(--comic-ink) !important;
+  border-radius: 999px !important;
+  background: var(--comic-paper) !important;
+  color: var(--comic-ink) !important;
+  font-weight: 600;
+  box-shadow: 2px 2px 0 rgba(22, 38, 29, .18);
+  transition: all .12s ease;
+}
+
+:where(.filter-chip-grid button:hover, .family-filter-list button:hover) {
+  background: var(--comic-cream) !important;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--comic-ink);
+}
+
+:where(.filter-chip-grid button.is-active, .filter-chip-grid button.active,
+  .family-filter-list button.is-active, .filter-chip-grid button[aria-pressed="true"]) {
+  background: var(--comic-leaf) !important;
+  box-shadow: 2px 2px 0 var(--comic-ink);
+}
+
+/* ---------- 8. 输入控件：粗线框 ---------- */
+:where(input, textarea, select, .bird-main-search, .search-box, .permission-search) {
+  border: var(--comic-line-thin) solid var(--comic-ink) !important;
+  border-radius: var(--comic-radius-sm) !important;
+  background: var(--comic-paper) !important;
+  color: var(--comic-ink) !important;
+  box-shadow: inset 2px 2px 0 rgba(22, 38, 29, .08);
+}
+
+:where(.bird-main-search) { border-radius: 999px !important; }
+
+:where(input:focus, textarea:focus, select:focus, .bird-main-search:focus-within) {
+  outline: none !important;
+  border-color: var(--comic-ink) !important;
+  box-shadow: var(--comic-shadow-sm) !important;
+  background: #fff !important;
+}
+
+/* ---------- 9. 横幅：漫画分格 + 速度线 ---------- */
+:where(.page-banner) {
+  position: relative;
+  border-bottom: var(--comic-line) solid var(--comic-ink) !important;
+  background:
+    var(--comic-dot),
+    linear-gradient(150deg, var(--comic-sky) 0%, #e8f4f9 46%, var(--comic-cream) 100%) !important;
+  overflow: hidden;
+}
+
+:where(.page-banner::after) {
+  position: absolute;
+  z-index: 0;
+  right: -6%;
+  bottom: -60%;
+  width: 46%;
+  height: 150%;
+  border-radius: 50%;
+  background: var(--comic-sun);
+  opacity: .32;
+  content: '';
+}
+
+:where(.page-banner::before) {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background-image: var(--comic-speed);
+  opacity: .5;
+  content: '' !important;
+  -webkit-mask-image: linear-gradient(100deg, transparent 26%, rgba(0,0,0,.5) 66%, transparent 98%);
+  mask-image: linear-gradient(100deg, transparent 26%, rgba(0,0,0,.5) 66%, transparent 98%);
+}
+
+:where(.banner-content) { position: relative; z-index: 2; }
+
+/* ---------- 10. 首页 Hero：天空 + 云 + 鸟群 ---------- */
+:where(.home-hero) {
+  border-bottom: var(--comic-line) solid var(--comic-ink) !important;
+  background:
+    radial-gradient(300px 150px at 78% 26%, #fff 66%, transparent 68%),
+    radial-gradient(220px 110px at 66% 32%, #fff 64%, transparent 66%),
+    radial-gradient(260px 130px at 88% 34%, #fff 62%, transparent 64%),
+    var(--comic-dot),
+    linear-gradient(178deg, var(--comic-sky) 0%, #e6f3fa 52%, var(--comic-cream) 100%) !important;
+  backdrop-filter: none !important;
+}
+
+:where(.home-hero::before) {
+  background: radial-gradient(52% 100% at 24% 100%, var(--comic-leaf) 0%, transparent 66%),
+    radial-gradient(44% 100% at 76% 100%, var(--comic-leaf-deep) 0%, transparent 68%);
+  opacity: .42 !important;
+}
+
+:where(.home-hero::after) { opacity: .2 !important; }
+
+:where(.hero-aurora) {
+  background: radial-gradient(220px 220px at 18% 22%, rgba(255, 255, 255, .95), transparent 68%) !important;
+  opacity: .7 !important;
+}
+
+:where(.hero-flock) { opacity: .34 !important; filter: contrast(1.4); }
+
+:where(.hero-eyebrow) {
+  border: var(--comic-line-thin) solid var(--comic-ink);
+  background: var(--comic-sun);
+  color: var(--comic-ink);
+  box-shadow: 2px 2px 0 var(--comic-ink);
+  transform: rotate(-1.2deg);
+}
+
+:where(.hero-eyebrow span) { background: var(--comic-ink); box-shadow: none; }
+
+:where(.hero-copy h1 em)::after {
+  height: .3em;
+  background: var(--comic-sun) !important;
+  border-radius: 4px;
+}
+
+:where(.home-hero .hero-photo) {
+  filter: drop-shadow(6px 8px 0 rgba(22, 38, 29, .22)) saturate(1.06) !important;
+  opacity: 1 !important;
+}
+
+/* ---------- 11. 表格 / 排行 ---------- */
+:where(.ranking-table th) {
+  border-bottom: var(--comic-line-thin) solid var(--comic-ink) !important;
+  background: var(--comic-cream) !important;
+  color: var(--comic-ink) !important;
+  font-weight: 800 !important;
+}
+
+:where(.ranking-table td) { border-top: 1.5px dashed rgba(22, 38, 29, .22) !important; color: var(--comic-ink-soft) !important; }
+:where(.ranking-table tbody tr:hover) { background: var(--comic-cream) !important; }
+:where(.table-avatar) { border: var(--comic-line-thin) solid var(--comic-ink); background: var(--comic-leaf); color: var(--comic-ink); }
+
+/* ---------- 12. 页脚 ---------- */
+:where(.site-footer) {
+  border-top: var(--comic-line) solid var(--comic-ink) !important;
+  background: var(--comic-paper-warm) !important;
+  color: var(--comic-ink-soft) !important;
+  font-weight: 600;
+}
+
+/* ---------- 13. 漫画点缀：拟声字 / 藤蔓 / 装订线 ---------- */
+.comic-burst {
+  position: relative;
+  display: inline-block;
+}
+
+.comic-burst::after {
+  position: absolute;
+  right: -14px;
+  bottom: -12px;
+  padding: 1px 7px;
+  border: var(--comic-line-thin) solid var(--comic-ink);
+  border-radius: 8px;
+  background: var(--comic-berry);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  content: '叽!';
+  transform: rotate(-9deg);
+  box-shadow: 2px 2px 0 var(--comic-ink);
+}
+
+/* 区块之间加一条虚线手绘分隔 */
+:where(.section-band, .content-section) {
+  position: relative;
+}
+
+:where(.section-band)::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, var(--comic-ink) 0 8px, transparent 8px 16px);
+  opacity: .22;
+  content: '';
+}
+
+/* ---------- 14. 侧栏 / 筛选面板 ---------- */
+:where(.bird-filter-panel, .bird-search-shell, .bird-search-intro, .section-nav,
+  .role-directory, .permission-scroll, .lifecycle-bar, .package-bar, .system-status) {
+  border: var(--comic-line) solid var(--comic-ink) !important;
+  border-radius: var(--comic-radius) !important;
+  background: var(--comic-paper) !important;
+  box-shadow: var(--comic-shadow-sm) !important;
+}
+
+:where(.bird-results-heading h2, .section-heading-row h2, .content-heading h2) {
+  display: inline-block;
+  padding-bottom: 4px;
+  border-bottom: 3px solid var(--comic-sun);
+}
+
+/* ---------- 15. 标签页 / 导航胶囊 ---------- */
+:where(.community-tabs, .profile-tabs, .admin-catalog-tabs, .section-nav) {
+  border-bottom: var(--comic-line-thin) solid var(--comic-ink) !important;
+}
+
+:where(.community-tabs button, .profile-tabs button, .admin-catalog-tabs button) {
+  border: var(--comic-line-thin) solid transparent;
+  border-radius: 10px 10px 0 0;
+  color: var(--comic-ink-soft);
+  font-weight: 700;
+}
+
+:where(.community-tabs button.selected, .profile-tabs button.selected, .admin-catalog-tabs button.selected) {
+  border-color: var(--comic-ink);
+  border-bottom-color: var(--comic-paper) !important;
+  background: var(--comic-sun);
+  color: var(--comic-ink);
+}
+
+/* ---------- 16. 弹层 ---------- */
+:where(.modal-backdrop) { background: rgba(22, 38, 29, .55) !important; }
+:where(.auth-modal) { border: var(--comic-line) solid var(--comic-ink) !important; }
+:where(.auth-icon, .profile-icon, .empty-mark, .aside-icon, .forbidden-icon, .hero-eyebrow) {
+  border: var(--comic-line-thin) solid var(--comic-ink);
+  background: var(--comic-sun) !important;
+  color: var(--comic-ink) !important;
+  box-shadow: 2px 2px 0 var(--comic-ink);
+}
+
+/* ---------- 17. 分页 ---------- */
+:where(.bird-pagination .icon-button, .pagination-bar .icon-button) {
+  background: var(--comic-paper) !important;
+  color: var(--comic-ink) !important;
+}
+
+/* ---------- 18. 骨架屏 / 载入 ---------- */
+:where(.skeleton) { background: var(--comic-cream) !important; }
+:where(.loading-state) {
+  border: var(--comic-line-thin) dashed var(--comic-ink) !important;
+  border-radius: var(--comic-radius) !important;
+  background: var(--comic-cream) !important;
+  color: var(--comic-ink-soft) !important;
+}
+
+/* ---------- 19. 响应式 ---------- */
+@media (max-width: 768px) {
+  :root {
+    --comic-line: 2.2px;
+    --comic-shadow: 4px 4px 0 var(--comic-ink);
+    --comic-shadow-lg: 5px 5px 0 var(--comic-ink);
+    --comic-radius: 16px;
+  }
+  :where(.eyebrow) { font-size: 8.5px; padding: 3px 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.bird-result-card, .bird-card, .quick-link, .leader-card, .button) {
+    transition: none !important;
+  }
+}
+
+/* ==========================================================================
+   漫画风补丁 2 · 修掉版式问题 + 强化画面感
+   ========================================================================== */
+
+/* ---------- 1. 网格卡片：给硬投影留足位置，去掉被卡片裁掉的溢出 ---------- */
+:where(.bird-search-grid) {
+  gap: 22px !important;
+  padding: 4px 10px 14px 2px !important;
+}
+
+:where(.bird-result-card) {
+  overflow: visible !important;
+}
+
+/* 内部图片区自己承担圆角，避免去 overflow 后图片溢出 */
+:where(.bird-result-image) {
+  border-radius: calc(var(--comic-radius) - 3px) calc(var(--comic-radius) - 3px) 0 0;
+  overflow: hidden;
+}
+
+:where(.bird-gallery-preview, .bird-result-main) {
+  border-radius: 0 0 calc(var(--comic-radius) - 3px) calc(var(--comic-radius) - 3px);
+  overflow: hidden;
+}
+
+/* 展开态卡片跨列时也不溢出 */
+:where(.bird-result-card.expanded) { overflow: hidden !important; }
+
+/* ---------- 2. 无图占位：漫画天空 + 云朵 + 飞鸟剪影 ---------- */
+:where(.bird-result-placeholder) {
+  position: absolute;
+  inset: 0;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-bottom: 0 !important;
+  background:
+    radial-gradient(58px 26px at 26% 30%, #fff 62%, transparent 64%),
+    radial-gradient(40px 20px at 40% 26%, #fff 60%, transparent 62%),
+    radial-gradient(50px 24px at 68% 36%, #fff 58%, transparent 60%),
+    radial-gradient(34px 16px at 82% 24%, #fff 56%, transparent 58%),
+    linear-gradient(178deg, #cfe8f7 0%, #a9d4ea 62%, #8cc3dd 100%) !important;
+  color: var(--comic-ink) !important;
+}
+
+:where(.bird-result-placeholder svg) {
+  width: 34px;
+  height: 34px;
+  margin-right: 6px;
+  opacity: .85;
+}
+
+:where(.bird-result-placeholder span) {
+  font-family: 'Comic Cn Fallback', inherit;
+  font-size: 30px !important;
+  font-weight: 900 !important;
+  line-height: 1;
+  opacity: 1 !important;
+  color: var(--comic-ink) !important;
+  text-shadow:
+    2px 2px 0 #fff,
+    -1px -1px 0 #fff,
+    1px -1px 0 #fff,
+    -1px 1px 0 #fff;
+  transform: rotate(-4deg);
+}
+
+/* 让「有图卡片」的缩略图区也统一底色 */
+:where(.bird-result-image) { background-color: #cfe8f7 !important; }
+
+/* ---------- 3. 分类属性侧栏：贴纸化标题 ---------- */
+:where(.filter-panel-heading) {
+  border-bottom: var(--comic-line-thin) dashed var(--comic-ink) !important;
+  padding-bottom: 10px;
+}
+
+:where(.filter-panel-heading h2, .filter-group > span, .filter-group-label) {
+  display: inline-block;
+  color: var(--comic-ink) !important;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+
+:where(.filter-group) {
+  border-bottom: 1.5px dashed rgba(22, 38, 29, .2) !important;
+  padding-bottom: 12px;
+}
+
+:where(.advanced-filters summary) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: var(--comic-line-thin) solid var(--comic-ink);
+  border-radius: 999px;
+  background: var(--comic-cream);
+  color: var(--comic-ink);
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--comic-ink);
+  cursor: pointer;
+}
+
+/* ---------- 4. 区块小标题：黄底贴纸 + 下划线加粗 ---------- */
+:where(.bird-results-heading) {
+  border-bottom: var(--comic-line-thin) solid rgba(22, 38, 29, .35) !important;
+  padding-bottom: 12px !important;
+}
+
+:where(.bird-results-heading h2, .section-heading-row h2) {
+  border-bottom: 0 !important;
+  padding-bottom: 0 !important;
+  text-shadow: 1.5px 1.5px 0 var(--comic-sun);
+}
+
+/* ---------- 5. 顶栏更「墨线」 ---------- */
+:where(.site-header) {
+  box-shadow: 0 3px 0 var(--comic-ink), 0 7px 0 rgba(22, 38, 29, .1) !important;
+}
+
+/* ---------- 6. 页脚 ---------- */
+:where(.site-footer) {
+  box-shadow: inset 0 4px 0 rgba(22, 38, 29, .08);
+}
+
+/* ---------- 7. 移动端：减小投影避免拥挤 ---------- */
+@media (max-width: 768px) {
+  :where(.bird-search-grid) { gap: 16px !important; padding: 2px 6px 10px 0 !important; }
+  :where(.bird-result-placeholder span) { font-size: 24px !important; }
+  :where(.bird-result-placeholder svg) { width: 26px; height: 26px; }
+}
+/* ==========================================================================
+   漫画风补丁 3 · 无图卡片：去掉蓝色天空块，封面改到标题行右侧
+   ========================================================================== */
+
+/* 图片块只在有图时渲染（模板已改为 v-if="bird.imageUrl"），这里兜底隐藏过期节点 */
+:where(.bird-result-image:empty) { display: none !important; }
+
+/* 标题行：左信息 + 右封面 */
+:where(.bird-result-heading) {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+
+:where(.bird-result-heading > div) { min-width: 0; flex: 1 1 auto; }
+
+/* 小封面：纸黄底 + 墨线圆角框 + 鸟剪影叠首字 */
+:where(.bird-result-cover) {
+  position: relative;
+  flex: 0 0 auto;
+  width: 62px;
+  height: 62px;
+  display: grid !important;
+  place-items: center;
+  border: var(--comic-line-thin) solid var(--comic-ink);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 120% at 30% 18%, #fffdf6 0%, #fdf7e6 58%, #f6edd6 100%) !important;
+  box-shadow: 3px 3px 0 var(--comic-ink);
+  color: var(--comic-ink) !important;
+  overflow: hidden;
+  transform: rotate(1.5deg);
+}
+
+/* 鸟剪影做淡底纹 */
+:where(.bird-result-cover svg) {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  opacity: .16;
+  transform: translate(6px, -4px) rotate(-8deg);
+}
+
+:where(.bird-result-cover small) {
+  position: relative;
+  font-size: 26px !important;
+  font-weight: 900 !important;
+  line-height: 1;
+  color: var(--comic-ink) !important;
+  text-shadow:
+    2px 2px 0 #fff,
+    -1px -1px 0 #fff,
+    1px -1px 0 #fff,
+    -1px 1px 0 #fff;
+}
+
+/* 无图卡片补一条顶部墨线，避免内容区直接顶到卡片圆角上显得空 */
+:where(.bird-result-card:has(> .bird-result-main > .bird-result-copy:first-child) .bird-result-copy) {
+  padding-top: 16px !important;
+}
+
+/* 弹性撑满：无图时按钮仍贴底 */
+:where(.bird-result-copy) { display: flex !important; flex-direction: column !important; }
+:where(.bird-result-footer) { margin-top: auto !important; }
+
+@media (max-width: 768px) {
+  :where(.bird-result-cover) { width: 52px; height: 52px; border-radius: 14px; }
+  :where(.bird-result-cover small) { font-size: 22px !important; }
+  :where(.bird-result-cover svg) { width: 38px; height: 38px; }
+}
+/* ==========================================================================
+   漫画风补丁 4 · 无图卡片：蓝色区块改成「标本框」式封面占位
+   ========================================================================== */
+
+/* 取消上一版空节点兜底（图片块现在始终渲染） */
+:where(.bird-result-image:empty) { display: revert !important; }
+
+/* 有图 / 无图统一高度，保证同行卡片对齐 */
+:where(.bird-result-image) { height: 168px !important; }
+
+/* —— 无图占位：纸色标本框 + 细网点 + 鸟剪影 + 首字 —— */
+:where(.bird-result-placeholder) {
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  border-bottom: var(--comic-line-thin) solid var(--comic-ink) !important;
+  background-color: #f4efe0 !important;
+  background-image:
+    radial-gradient(rgba(22, 38, 29, .1) 0.7px, transparent 0.9px) !important;
+  background-size: 7px 7px !important;
+  color: var(--comic-ink) !important;
+}
+
+/* 内嵌虚线标本框 */
+:where(.bird-result-placeholder)::before {
+  position: absolute;
+  inset: 14px 16px;
+  border: 1.5px dashed rgba(22, 38, 29, .32);
+  border-radius: 12px;
+  content: '';
+  pointer-events: none;
+}
+
+/* 四角小十字，像图鉴标记 */
+:where(.bird-result-placeholder)::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--comic-ink), var(--comic-ink)) left 20px top 20px / 8px 1.5px no-repeat,
+    linear-gradient(var(--comic-ink), var(--comic-ink)) left 20px top 20px / 1.5px 8px no-repeat,
+    linear-gradient(var(--comic-ink), var(--comic-ink)) right 20px top 20px / 8px 1.5px no-repeat,
+    linear-gradient(var(--comic-ink), var(--comic-ink)) right 20px top 20px / 1.5px 8px no-repeat,
+    linear-gradient(var(--comic-ink), var(--comic-ink)) left 20px bottom 20px / 8px 1.5px no-repeat,
+    linear-gradient(var(--comic-ink), var(--comic-ink)) left 20px bottom 20px / 1.5px 8px no-repeat,
+    linear-gradient(var(--comic-ink), var(--comic-ink)) right 20px bottom 20px / 8px 1.5px no-repeat,
+    linear-gradient(var(--comic-ink), var(--comic-ink)) right 20px bottom 20px / 1.5px 8px no-repeat;
+  opacity: .38;
+  content: '';
+  pointer-events: none;
+}
+
+:where(.bird-result-placeholder svg) {
+  position: relative;
+  width: 42px !important;
+  height: 42px !important;
+  margin: 0 0 4px !important;
+  opacity: .8 !important;
+  transform: rotate(-6deg);
+}
+
+:where(.bird-result-placeholder span) {
+  position: relative;
+  font-size: 32px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  color: var(--comic-ink) !important;
+  text-shadow:
+    2px 2px 0 #fdfbf3,
+    -1px -1px 0 #fdfbf3,
+    1px -1px 0 #fdfbf3,
+    -1px 1px 0 #fdfbf3 !important;
+}
+
+:where(.bird-result-placeholder small) {
+  position: relative;
+  margin-top: 6px;
+  padding: 2px 9px;
+  border: 1.2px solid rgba(22, 38, 29, .32);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .72);
+  color: rgba(22, 38, 29, .64);
+  font-size: 10px;
+  letter-spacing: .1em;
+}
+
+/* 上一版的标题行封面彻底停用 */
+:where(.bird-result-cover) { display: none !important; }
+
+/* 内容区恢复正常间距 */
+:where(.bird-result-copy) { padding-top: 14px !important; }
+
+@media (max-width: 768px) {
+  :where(.bird-result-image) { height: 196px !important; }
+  :where(.bird-result-placeholder span) { font-size: 28px !important; }
+  :where(.bird-result-placeholder svg) { width: 36px !important; height: 36px !important; }
+}
+/* ==========================================================================
+   ��画风补丁 5 · 修掉搜索框「双层边框」
+   ========================================================================== */
+
+/* 原因：漫画补丁给 .bird-main-search（外壳）和里面的 input 各加了一圈墨线框，
+   于是出现内外两个圆角矩形。这里让外壳承担框线，input 完全透明无框。 */
+:where(.bird-main-search) {
+  border: var(--comic-line) solid var(--comic-ink) !important;
+  border-radius: 999px !important;
+  background: #fffdf6 !important;
+  box-shadow: 3px 3px 0 var(--comic-ink) !important;
+  padding: 0 18px !important;
+  overflow: hidden;
+}
+
+:where(.bird-main-search input) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  padding: 0 !important;
+  font-size: 14px !important;
+}
+
+:where(.bird-main-search input:focus),
+:where(.bird-main-search input:focus-visible) {
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+
+/* 聚焦时高亮的是外壳，不是 input */
+:where(.bird-main-search:focus-within) {
+  border-color: var(--comic-ink) !important;
+  box-shadow: 3px 3px 0 var(--comic-ink), 0 0 0 3px var(--comic-sun) !important;
+}
+
+/* 搜索图标与清空按钮去掉多余描边 */
+:where(.bird-main-search > svg) { flex: 0 0 auto; opacity: .7; }
+
+:where(.bird-main-search button) {
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+:where(.bird-main-search button:hover) { background: var(--comic-sun) !important; }
+
+/* 「拍照识别」按钮跟搜索框同高、同框线语言 */
+:where(.bird-identify-button) {
+  border: var(--comic-line) solid var(--comic-ink) !important;
+  border-radius: 999px !important;
+  background: var(--comic-mint, #d9efe2) !important;
+  box-shadow: 3px 3px 0 var(--comic-ink) !important;
+}
+
+:where(.bird-identify-button:hover) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--comic-ink) !important;
+}
+
+:where(.bird-identify-button:active) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--comic-ink) !important;
+}
+/* ==========================================================================
+   漫画风补丁 6 · 「更多筛选」去掉外层贴纸框
+   ========================================================================== */
+
+/* 上一层把它做成了胶囊贴纸，但它位于侧栏内，包一圈框显得多余。
+   改成纯文字链接样式：无边框、无底色、无投影，只用颜色和箭头表达可点击。 */
+:where(.advanced-filters) summary,
+:where(.bird-filter-panel .advanced-filters > summary),
+:where(.advanced-filters summary) {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 6px 14px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--comic-ink) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: .02em;
+  transform: none !important;
+  cursor: pointer;
+}
+
+:where(.advanced-filters summary:hover) {
+  color: var(--brand, #2f8b56) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+:where(.advanced-filters summary:active),
+:where(.advanced-filters summary:focus),
+:where(.advanced-filters summary:focus-visible) {
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  transform: none !important;
+}
+
+/* 箭头跟着文字颜色走 */
+:where(.advanced-filters summary svg) {
+  width: 13px;
+  height: 13px;
+  opacity: .75;
+}
+
+/* 展开后的内容不要额外框 */
+:where(.advanced-filters[open]) summary { margin-bottom: 6px; }
+/* ==========================================================================
+   漫画风补丁 8 · 个人中心全屏入场影像
+   ========================================================================== */
+
+.film-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #0b1712;
+  cursor: pointer;
+}
+
+.film-overlay-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #0b1712;
+}
+
+/* 中心压暗，保证文字可读，同时保留画面边缘 */
+.film-overlay-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(6, 16, 12, .10) 0%, rgba(6, 16, 12, .55) 62%, rgba(6, 16, 12, .82) 100%);
+}
+
+.film-overlay-copy {
+  position: relative;
+  z-index: 2;
+  flex: 0 1 auto;
+  width: 100%;
+  max-width: 820px;
+  padding: 0 28px;
+  text-align: center;
+  color: #f6fbf7;
+  animation: film-copy-in 900ms var(--ease, cubic-bezier(.22, 1, .36, 1)) both;
+  pointer-events: none;
+}
+
+.film-overlay-eyebrow {
+  display: inline-block;
+  margin: 0 0 14px;
+  padding: 4px 16px;
+  border: 2px solid rgba(255, 253, 246, .78);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .22em;
+  color: #f6fbf7;
+  background: rgba(255, 253, 246, .10);
+  backdrop-filter: blur(2px);
+}
+
+.film-overlay-copy h2 {
+  margin: 0 0 10px;
+  font-family: var(--comic-cn);
+  font-size: clamp(24px, 5.4vw, 58px);
+  font-weight: 900;
+  letter-spacing: .04em;
+  color: #fff;
+  text-shadow:
+    0 2px 0 rgba(6, 16, 12, .55),
+    0 18px 44px rgba(0, 0, 0, .45);
+}
+
+.film-overlay-copy p:last-child {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+  color: rgba(246, 251, 247, .78);
+}
+
+/* 四角分镜标记 */
+.film-overlay-corner {
+  position: absolute;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  border: 2px solid rgba(255, 253, 246, .75);
+  pointer-events: none;
+}
+.film-overlay-corner.tl { top: 26px; left: 26px; border-right: 0; border-bottom: 0; }
+.film-overlay-corner.tr { top: 26px; right: 26px; border-left: 0; border-bottom: 0; }
+.film-overlay-corner.bl { bottom: 26px; left: 26px; border-right: 0; border-top: 0; }
+.film-overlay-corner.br { bottom: 26px; right: 26px; border-left: 0; border-top: 0; }
+
+/* 跳过按钮 */
+.film-skip {
+  position: absolute;
+  z-index: 4;
+  right: 30px;
+  bottom: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border: 2px solid rgba(255, 253, 246, .82);
+  border-radius: 999px;
+  background: rgba(11, 23, 18, .55);
+  color: #f6fbf7;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background var(--dur-fast, 140ms) ease, color var(--dur-fast, 140ms) ease;
+}
+
+.film-skip:hover {
+  background: var(--comic-sun, #f5c74b);
+  color: #16261d;
+  border-color: var(--comic-sun, #f5c74b);
+}
+
+@keyframes film-copy-in {
+  from { opacity: 0; transform: translateY(18px) scale(.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 淡出 */
+.film-fade-leave-active { transition: opacity 520ms var(--ease, cubic-bezier(.22, 1, .36, 1)); }
+.film-fade-leave-to { opacity: 0; }
+
+@media (max-width: 768px) {
+  .film-overlay-corner { width: 28px; height: 28px; }
+  .film-overlay-corner.tl { top: 16px; left: 16px; }
+  .film-overlay-corner.tr { top: 16px; right: 16px; }
+  .film-overlay-corner.bl { bottom: 16px; left: 16px; }
+  .film-overlay-corner.br { bottom: 16px; right: 16px; }
+  .film-skip { right: 18px; bottom: 18px; padding: 7px 15px; }
+  .film-overlay-copy p:last-child { letter-spacing: .18em; font-size: 11px; }
+}
+@media (max-width: 480px) {
+  .film-overlay-copy { padding: 0 20px; }
+  .film-overlay-copy h2 { font-size: 26px; letter-spacing: .02em; }
+  .film-overlay-eyebrow { font-size: 9px; letter-spacing: .16em; padding: 3px 12px; }
+  .film-skip { right: 14px; bottom: 14px; font-size: 11px; padding: 6px 13px; }
+}
+/* ==========================================================================
+   漫画风补丁 9 · 页面两侧森林照片带
+   ========================================================================== */
+
+/* 只在有侧边留白的宽屏出现，居中内容列不受影响 */
+.page-sides {
+  display: none;
+}
+
+@media (min-width: 1180px) {
+  .page-sides {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* 左右两侧各一条，宽度等于内容列之外的空白 */
+  .page-side {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: calc((100vw - var(--page)) / 2 + 6px);
+    background-image: var(--side-photo, url('/image/zz_senlin.jpg'));
+    /* 关键：attachment: fixed 让两张图都相对视口定位，
+       于是左右两条取的是同一张图的左右两端，视觉上连贯 */
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center 34%;
+    opacity: 1;
+  }
+
+  .page-side--left {
+    left: 0;
+    /* 内侧边缘柔化，避免一条生硬的竖边 */
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 62%, rgba(0, 0, 0, .55) 84%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 62%, rgba(0, 0, 0, .55) 84%, transparent 100%);
+  }
+
+  .page-side--right {
+    right: 0;
+    -webkit-mask-image: linear-gradient(270deg, #000 0%, #000 62%, rgba(0, 0, 0, .55) 84%, transparent 100%);
+    mask-image: linear-gradient(270deg, #000 0%, #000 62%, rgba(0, 0, 0, .55) 84%, transparent 100%);
+  }
+
+  /* 只在外侧底部压一点暗，让照片坐稳，不洗白 */
+  .page-side::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background: linear-gradient(180deg,
+        rgba(4, 18, 12, .16) 0%,
+        rgba(4, 18, 12, 0) 18%,
+        rgba(4, 18, 12, 0) 62%,
+        rgba(4, 18, 12, .22) 100%);
+  }
+}
+
+/* 超宽屏别让照片带占太多，封顶 */
+@media (min-width: 1900px) {
+  .page-side {
+    width: calc((100vw - max(var(--page), 1480px)) / 2 + 6px);
+  }
+}
+/* 让全局雾罩在左右空白区淡出，把空间让给照片带 */
+@media (min-width: 1180px) {
+  .app-shell::after {
+    -webkit-mask-image: linear-gradient(90deg,
+        transparent 0,
+        transparent calc((100vw - var(--page)) / 2 - 24px),
+        #000 calc((100vw - var(--page)) / 2 + 60px),
+        #000 calc(100% - (100vw - var(--page)) / 2 - 60px),
+        transparent calc(100% - (100vw - var(--page)) / 2 + 24px),
+        transparent 100%) !important;
+    mask-image: linear-gradient(90deg,
+        transparent 0,
+        transparent calc((100vw - var(--page)) / 2 - 24px),
+        #000 calc((100vw - var(--page)) / 2 + 60px),
+        #000 calc(100% - (100vw - var(--page)) / 2 - 60px),
+        transparent calc(100% - (100vw - var(--page)) / 2 + 24px),
+        transparent 100%) !important;
+  }
+}
