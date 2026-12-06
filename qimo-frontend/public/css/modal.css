@@ -1,0 +1,150 @@
+﻿/* ==========================================================================
+   弹层样式 · 清亮自然风格
+   兼容两套命名：.modal-backdrop/.auth-modal 与 .modal-overlay/.modal-content
+   ========================================================================== */
+
+.modal-backdrop,
+.modal-overlay {
+  position: fixed;
+  z-index: 2200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 24px 20px;
+  background: rgba(10, 34, 22, 0.48);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: modal-fade 220ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.modal-content,
+.auth-modal {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 32px;
+  border: 1px solid #e2ede6;
+  border-radius: 26px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px -28px rgba(16, 36, 26, 0.42);
+  animation: modal-pop 260ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #8ea498;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 140ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.modal-close:hover {
+  border-color: #e2ede6;
+  background: #f6faf7;
+  color: #2f8b56;
+}
+
+/* 弹层内部常见表单元素 */
+.modal-content h2,
+.auth-modal h2 {
+  margin: 0 0 6px;
+  color: #10241a;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+}
+
+.modal-content p,
+.auth-modal p {
+  margin: 0;
+  color: #647c70;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.modal-body { margin-top: 18px; }
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid #e2ede6;
+}
+
+/* 弹层内按钮兜底（不依赖 style.css 加载顺序） */
+.modal-footer button,
+.modal-content button.primary,
+.auth-modal button {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid #cfdfd5;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1a5a37;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 140ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.modal-footer button:hover,
+.modal-content button.primary:hover,
+.auth-modal button:hover {
+  border-color: #bfe0cb;
+  background: #eaf6ee;
+}
+
+.modal-footer button.primary,
+.modal-content button.primary {
+  border-color: #2f8b56;
+  background: linear-gradient(180deg, #2f8b56, #227044);
+  color: #ffffff;
+}
+
+.modal-footer button.primary:hover,
+.modal-content button.primary:hover {
+  background: linear-gradient(180deg, #227044, #1a5a37);
+}
+
+@keyframes modal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-pop {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 640px) {
+  .modal-backdrop,
+  .modal-overlay { padding: 14px; align-items: end; }
+  .modal-content,
+  .auth-modal {
+    width: 100%;
+    max-height: calc(100vh - 28px);
+    padding: 24px 18px;
+    border-radius: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop,
+  .modal-overlay,
+  .modal-content,
+  .auth-modal { animation: none !important; }
+}

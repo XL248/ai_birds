@@ -1,0 +1,45 @@
+# ============================================================
+# 本机配置模板（application-local.properties.example）
+# ------------------------------------------------------------
+# 用法（换电脑或首次部署时）：
+#   1. 复制本文件为 application-local.properties（去掉 .example 后缀）
+#   2. 按自己的环境改下面几项
+#   3. 正常启动即可，application.properties 默认就激活 local profile
+#
+# application-local.properties 已被 .gitignore 忽略，不会进仓库。
+# ============================================================
+
+# ---------- 数据源 ----------
+# 主机/端口/库名不同就整条替换；本机默认用 localhost:3306/bird_atlas
+spring.datasource.url=jdbc:mysql://localhost:3306/bird_atlas?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf-8&allowPublicKeyRetrieval=true
+spring.datasource.username=root
+spring.datasource.password=改成你自己的MySQL密码
+
+# ---------- JWT ----------
+# 至少 32 字节；不能以 CHANGE_ME_ 开头，否则后端拒绝启动。
+# 生成方式：python -c "import secrets;print(secrets.token_hex(32))"
+app.auth.jwt.secret=改成你自己生成的64位十六进制字符串
+
+# ---------- 数据库初始化（可选）----------
+# 目标库还是空的、需要自动建表时，临时打开下面这行，跑完一次再注释掉。
+# 会让后端把自带的 init.sql / auth.sql / bird_catalog.sql / rbac.sql / rbac_advanced.sql
+# 依次执行一遍（全部 CREATE TABLE IF NOT EXISTS，重复执行安全）。
+# spring.sql.init.mode=always
+
+# ---------- 其他可选覆盖 ----------
+# 邮件验证码（不配则邮箱登录不可用，密码登录不受影响）
+# spring.mail.host=smtp.qq.com
+# spring.mail.port=465
+# spring.mail.username=你的邮箱
+# spring.mail.password=SMTP授权码
+
+# 管理员初始账号（首次启动自动创建）
+# app.bootstrap-admin.username=admin
+# app.bootstrap-admin.password=改成强密码
+# app.bootstrap-admin.email=admin@example.com
+
+# 接口端口（默认 8080）
+# server.port=8080
+
+# 前端来源（如果前端不在 5173/3000/5500 上跑）
+# app.cors.allowed-origins=http://localhost:8081
