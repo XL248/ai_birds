@@ -37,6 +37,8 @@ export const useSessionStore = defineStore('session', {
               id: result.id,
               username: result.username,
               nickname: result.nickname,
+
+              avatar: result.avatar || '',
               email: result.email,
               roles: result.roles || [],
               permissions: result.permissions || []

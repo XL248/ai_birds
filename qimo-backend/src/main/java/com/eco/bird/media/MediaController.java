@@ -24,4 +24,13 @@ public class MediaController {
         String url = mediaStorageService.store("observations", file);
         return ResponseEntity.ok(Map.of("success", true, "url", url));
     }
+
+    /** 用户头像上传：能改自己资料的账号都可以用。 */
+    @PostMapping("/avatar")
+    @PreAuthorize("hasAuthority('user.profile.update')")
+    public ResponseEntity<Map<String, Object>> uploadAvatar(
+            @RequestParam("file") MultipartFile file) {
+        String url = mediaStorageService.store("avatars", file);
+        return ResponseEntity.ok(Map.of("success", true, "url", url));
+    }
 }

@@ -88,6 +88,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     @Override
+    public boolean updateAvatar(Integer userId, String avatarUrl) {
+        User user = baseMapper.selectById(userId);
+        if (user == null) return false;
+        user.setAvatar(avatarUrl == null || avatarUrl.isBlank() ? null : avatarUrl.trim());
+        return baseMapper.updateById(user) > 0;
+    }
+
+    @Override
     public boolean changePassword(Integer userId, String oldPassword, String newPassword) {
         User user = baseMapper.selectById(userId);
         if (user == null) return false;

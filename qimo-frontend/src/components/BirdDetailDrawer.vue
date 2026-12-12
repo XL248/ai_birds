@@ -72,9 +72,18 @@ const actionMessage = ref('')
 const actionError = ref('')
 const expanded = ref(false)
 
-const imageStyle = computed(() => props.bird?.imageUrl
-  ? { backgroundImage: `url("${props.bird.imageUrl}")` }
-  : {})
+/** 主图优先物种封面；没有封面就用图集第一张，避免卡片有图、抽屉变占位图。 */
+const coverUrl = computed(() => {
+  const bird = props.bird
+  if (!bird) return ''
+  if (bird.imageUrl) return bird.imageUrl
+  const first = (bird.previewPhotos || [])[0]
+  return first ? (first.imageUrl || first.thumbnailUrl || '') : ''
+})
+
+const imageStyle = computed(() => (coverUrl.value
+  ? { backgroundImage: `url("${coverUrl.value}")` }
+  : {}))
 
 function onKeydown(event) {
   if (event.key !== 'Escape') return
@@ -378,7 +387,7 @@ onBeforeUnmount(() => {
 
         <template v-else-if="bird">
           <div class="bird-drawer-image" :style="imageStyle">
-            <div v-if="!bird.imageUrl" class="drawer-image-placeholder">
+            <div v-if="!coverUrl" class="drawer-image-placeholder">
               <Bird :size="42" />
               <span>{{ bird.commonName }}</span>
             </div>

@@ -11,5 +11,7 @@ public interface UserService extends IService<User> {
     void markLogin(Integer userId);
     UserProfileDTO getProfile(Integer userId);
     boolean updateProfile(Integer userId, String nickname, String bio);
+
+    boolean updateAvatar(Integer userId, String avatarUrl);
     boolean changePassword(Integer userId, String oldPassword, String newPassword);
 }

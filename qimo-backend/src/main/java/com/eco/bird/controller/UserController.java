@@ -3,6 +3,7 @@ package com.eco.bird.controller;
 import com.eco.bird.auth.application.AuthService;
 import com.eco.bird.dto.UserProfileDTO;
 import com.eco.bird.security.CurrentUserProvider;
+import com.eco.bird.media.MediaStorageService;
 import com.eco.bird.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ public class UserController {
     private final UserService userService;
     private final AuthService authService;
     private final CurrentUserProvider currentUserProvider;
+    private final MediaStorageService mediaStorageService;
 
     @GetMapping("/profile")
     @PreAuthorize("hasAuthority('user.profile.read')")
@@ -53,6 +55,30 @@ public class UserController {
             return ResponseEntity.status(500).body(Map.of("success", false, "message", "更新失败"));
         }
         return ResponseEntity.ok(Map.of("success", true, "message", "资料已更新"));
+    }
+
+    /** 设置/清空头像。传空字符串表示恢复默认首字母头像。 */
+    @PutMapping("/avatar")
+    @PreAuthorize("hasAuthority('user.profile.update')")
+    public ResponseEntity<Map<String, Object>> updateAvatar(
+            @RequestBody Map<String, String> body,
+            Authentication authentication) {
+        Integer userId = currentUserProvider.requireUserId(authentication);
+        String avatar = body.getOrDefault("avatar", "");
+        UserProfileDTO current = userService.getProfile(userId);
+        String previous = current == null ? null : current.getAvatar();
+        boolean success = userService.updateAvatar(userId, avatar);
+        if (!success) {
+            return ResponseEntity.status(500).body(Map.of("success", false, "message", "头像更新失败"));
+        }
+        if (previous != null && !previous.isBlank()
+                && !previous.equals(avatar) && previous.startsWith("/uploads/avatars/")) {
+            mediaStorageService.deleteByUrl(previous);
+        }
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "avatar", avatar == null ? "" : avatar,
+                "message", "头像已更新"));
     }
 
     @PutMapping("/password")

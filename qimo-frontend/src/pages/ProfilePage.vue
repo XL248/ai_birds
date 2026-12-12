@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ArrowRight, Award, Bird, CalendarDays, Heart, Images, LoaderCircle, LockKeyhole, NotebookPen, RefreshCw, Save, UserRound, X, MessageSquare } from 'lucide-vue-next'
+import { ArrowRight, Award, Bird, CalendarDays, Heart, Images, LoaderCircle, LockKeyhole, NotebookPen, RefreshCw, Save, Trash2, Upload, UserRound, X, MessageSquare } from 'lucide-vue-next'
 import { RouterLink, useRouter } from 'vue-router'
 import MySubmissions from '../components/MySubmissions.vue'
 import MyComments from '../components/MyComments.vue'
@@ -100,6 +100,7 @@ async function loadProfile() {
       username: value(data, 'username', 'username'),
       nickname: value(data, 'nickname', 'nickname') || '',
       bio: value(data, 'bio', 'bio') || '',
+      avatar: value(data, 'avatar', 'avatar') || '',
       createdAt: value(data, 'createdAt', 'created_at')
     }
     observations.value = observationResult.observations || []
@@ -170,6 +171,58 @@ async function saveProfile() {
   }
 }
 
+/* ---------------- 头像 ---------------- */
+const avatarInput = ref(null)
+const avatarBusy = ref(false)
+
+const avatarUrl = computed(() => profile.value.avatar || '')
+const avatarChar = computed(() => (profile.value.nickname || profile.value.username || 'W').slice(0, 1).toUpperCase())
+
+async function onAvatarPicked(event) {
+  const file = event.target.files?.[0]
+  if (!file) return
+  error.value = ''
+  success.value = ''
+  if (file.size > 10 * 1024 * 1024) {
+    error.value = '图片不能超过 10 MB。'
+    event.target.value = ''
+    return
+  }
+  avatarBusy.value = true
+  try {
+    const form = new FormData()
+    form.append('file', file)
+    const uploaded = await api.upload('/api/media/avatar', form)
+    const url = uploaded.url || uploaded.imageUrl || ''
+    if (!url) throw new Error('上传失败，请重试。')
+    const result = await api.put('/api/user/avatar', { avatar: url })
+    profile.value.avatar = result.avatar || url
+    await session.restore()
+    success.value = '头像已更新。'
+  } catch (uploadError) {
+    error.value = uploadError.message || '头像上传失败。'
+  } finally {
+    avatarBusy.value = false
+    if (avatarInput.value) avatarInput.value.value = ''
+  }
+}
+
+async function removeAvatar() {
+  error.value = ''
+  success.value = ''
+  avatarBusy.value = true
+  try {
+    const result = await api.put('/api/user/avatar', { avatar: '' })
+    profile.value.avatar = result.avatar || ''
+    await session.restore()
+    success.value = '已恢复默认头像。'
+  } catch (removeError) {
+    error.value = removeError.message || '操作失败。'
+  } finally {
+    avatarBusy.value = false
+  }
+}
+
 async function changePassword() {
   error.value = ''
   success.value = ''
@@ -202,7 +255,7 @@ async function changePassword() {
       <p v-if="success" class="inline-notice" role="status">{{ success }}</p>
       <div class="profile-overview">
         <section class="profile-identity">
-          <span class="profile-avatar">{{ (profile.nickname || profile.username).slice(0, 1).toUpperCase() }}</span>
+          <span class="profile-avatar" :class="{ 'has-photo': avatarUrl }" :style="avatarUrl ? { backgroundImage: `url(${avatarUrl})` } : {}">{{ avatarUrl ? '' : avatarChar }}</span>
           <p class="eyebrow">OBSERVER</p>
           <h2>{{ profile.nickname || profile.username }}</h2>
           <span class="profile-handle">@{{ profile.username }}</span>
@@ -275,6 +328,17 @@ async function changePassword() {
             <div class="profile-settings-body">
               <form class="settings-section" @submit.prevent="saveProfile">
                 <div class="settings-title"><UserRound :size="18" /><div><h2>个人资料</h2><p>更新你的公开昵称与简介</p></div></div>
+                <div class="avatar-editor">
+                  <span class="avatar-preview" :class="{ 'has-photo': avatarUrl }" :style="avatarUrl ? { backgroundImage: `url(${avatarUrl})` } : {}">{{ avatarUrl ? '' : avatarChar }}</span>
+                  <div class="avatar-controls">
+                    <button class="button button-small button-outline" type="button" :disabled="avatarBusy" @click="avatarInput?.click()">
+                      <LoaderCircle v-if="avatarBusy" class="spin" :size="14" /><Upload v-else :size="14" /> {{ avatarUrl ? '更换头像' : '上传头像' }}
+                    </button>
+                    <button v-if="avatarUrl" class="button button-small button-outline" type="button" :disabled="avatarBusy" @click="removeAvatar"><Trash2 :size="14" /> 删除</button>
+                    <small>支持 JPG / PNG，建议正方形，不超过 10 MB</small>
+                  </div>
+                  <input ref="avatarInput" type="file" accept="image/png,image/jpeg" hidden @change="onAvatarPicked" />
+                </div>
                 <label>昵称<input v-model="profile.nickname" maxlength="32" placeholder="输入昵称" /></label>
                 <label>简介<textarea v-model="profile.bio" maxlength="500" rows="3" placeholder="分享你关注的自然主题"></textarea></label>
                 <button class="button button-primary" type="submit" :disabled="saving"><LoaderCircle v-if="saving" class="spin" :size="16" /><Save v-else :size="16" /> 保存资料</button>
@@ -337,4 +401,54 @@ async function changePassword() {
 <style scoped>
 
 .session-empty { margin: 0; padding: 14px 16px; border: 1px dashed rgba(30, 106, 74, .2); border-radius: 10px; color: #7d8d83; font-size: 12.5px; line-height: 1.7; }
+
+.avatar-editor {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px;
+  border: 1px dashed var(--line, rgba(20, 40, 30, .18));
+  border-radius: 14px;
+  margin-bottom: 6px;
+}
+
+.avatar-preview {
+  width: 64px;
+  height: 64px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(214, 236, 221, .75);
+  color: var(--green-700, #1f6b45);
+  font-weight: 800;
+  font-size: 22px;
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .9);
+}
+
+.avatar-preview.has-photo {
+  background-color: transparent;
+}
+
+.avatar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar-controls small {
+  flex-basis: 100%;
+  color: var(--muted, #6b7d71);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.profile-avatar.has-photo {
+  background-size: cover;
+  background-position: center;
+  color: transparent;
+}
 </style>

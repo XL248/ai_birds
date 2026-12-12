@@ -114,6 +114,8 @@ public class AuthController {
                 "id", principal.userId(),
                 "username", principal.username(),
                 "nickname", user == null || user.getNickname() == null ? "" : user.getNickname(),
+
+                "avatar", user == null || user.getAvatar() == null ? "" : user.getAvatar(),
                 "email", user == null || user.getEmail() == null ? "" : user.getEmail(),
                 "roles", authorization.roles(),
                 "permissions", authorization.permissions()));

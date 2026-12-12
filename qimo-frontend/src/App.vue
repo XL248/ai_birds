@@ -222,7 +222,7 @@ async function logout() {
           <template v-if="session.user">
             <div class="account-menu">
               <button class="account-link" type="button" :aria-expanded="userMenuOpen" @click="toggleUserMenu">
-                <span class="account-avatar">{{ avatarChar }}</span>
+                <span class="account-avatar" :class="{ 'has-photo': session.user?.avatar }" :style="session.user?.avatar ? { backgroundImage: `url(${session.user.avatar})` } : {}">{{ session.user?.avatar ? '' : avatarChar }}</span>
                 <span>{{ displayName }}</span>
               </button>
               <div v-if="userMenuOpen" class="account-dropdown">
@@ -326,6 +326,12 @@ async function logout() {
 @media (max-width: 768px) {
   .account-dropdown { right: auto; left: 0; }
   .account-link > span:last-child { display: none; }
+}
+/* 有头像图片时，徽章显示照片而不是首字母 */
+.account-avatar.has-photo {
+  background-size: cover;
+  background-position: center;
+  color: transparent;
 }
 </style>
 
