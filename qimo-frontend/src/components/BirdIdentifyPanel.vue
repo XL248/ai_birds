@@ -169,18 +169,19 @@ onBeforeUnmount(() => {
             <div><strong>{{ result.message }}</strong><span>{{ result.modelVersion }} · {{ result.latencyMs }}ms</span></div>
           </div>
 
-          <section v-if="result.familyCandidates?.length" class="identify-family-panel">
+          <section class="identify-family-panel">
             <header>
               <strong>科级识别</strong>
               <small>当物种置信度不足时，科级结果通常更稳定</small>
             </header>
-            <div class="identify-family-list">
+            <div v-if="result.familyCandidates?.length" class="identify-family-list">
               <article v-for="family in result.familyCandidates" :key="family.family">
                 <span>{{ family.family }}</span>
                 <strong>{{ percentage(family.confidence) }}</strong>
                 <small v-if="family.bestSpecies">{{ family.bestSpecies.replaceAll('_', ' ') }}</small>
               </article>
             </div>
+            <p v-else class="identify-empty">这次没有给出科级判断。</p>
           </section>
 
           <article
@@ -206,16 +207,18 @@ onBeforeUnmount(() => {
             </div>
           </article>
 
-          <section v-if="result.knowledgeFacts?.length" class="identify-facts">
+          <section class="identify-facts">
             <h3>识别知识</h3>
-            <ul><li v-for="fact in result.knowledgeFacts" :key="fact">{{ fact }}</li></ul>
+            <ul v-if="result.knowledgeFacts?.length"><li v-for="fact in result.knowledgeFacts" :key="fact">{{ fact }}</li></ul>
+            <p v-else class="identify-empty">这次没有附带知识点。</p>
           </section>
 
-          <section v-if="result.referenceImages?.length" class="identify-reference-images">
+          <section class="identify-reference-images">
             <h3>参考图片</h3>
-            <div>
+            <div v-if="result.referenceImages?.length">
               <img v-for="image in result.referenceImages" :key="image" :src="image" alt="AI 参考图片" />
             </div>
+            <p v-else class="identify-empty">这次没有参考图。</p>
           </section>
 
           <p v-if="feedbackNotice" class="feedback-notice">{{ feedbackNotice }}</p>
@@ -302,4 +305,6 @@ onBeforeUnmount(() => {
   .identify-heading h2 { font-size: 20px; }
   .identify-family-list { grid-template-columns: 1fr; }
 }
+
+.identify-empty { margin: 8px 0 0; padding: 12px 14px; border: 1px dashed rgba(30, 106, 74, .2); border-radius: 10px; color: #7d8d83; font-size: 12.5px; line-height: 1.7; }
 </style>

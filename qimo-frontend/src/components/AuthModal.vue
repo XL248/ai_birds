@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Bird, LoaderCircle, Mail, X } from 'lucide-vue-next'
+import AuthBirds from './AuthBirds.vue'
 import AuthCaptcha from './AuthCaptcha.vue'
 import { useSessionStore } from '../stores/session.js'
 
@@ -153,7 +154,10 @@ function onKeydown(event) {
   if (event.key === 'Escape') session.authOpen = false
 }
 
-onMounted(() => window.addEventListener('keydown', onKeydown))
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+  if (new URLSearchParams(window.location.search).has('auth')) session.authOpen = true
+})
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   if (countdownTimer) clearInterval(countdownTimer)
@@ -165,6 +169,8 @@ onBeforeUnmount(() => {
     <div v-if="session.authOpen" class="modal-backdrop" @click.self="session.authOpen = false">
       <section class="auth-modal auth-modal-wide" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button class="modal-close icon-button" type="button" aria-label="关闭" @click="session.authOpen = false"><X :size="19" /></button>
+        <AuthBirds class="auth-visual" />
+        <div class="auth-pane">
         <div class="auth-icon"><Bird :size="23" /></div>
         <p class="eyebrow">WINGWATCH ACCOUNT</p>
         <h2 id="auth-title">{{ isRegister ? '加入观鸟同行者' : '欢迎回来' }}</h2>
@@ -224,13 +230,34 @@ onBeforeUnmount(() => {
         <button class="auth-switch" type="button" @click="switchAuthMode">
           {{ isRegister ? '已有账号？返回登录' : '还没有账号？邮箱注册' }}
         </button>
+        </div>
       </section>
     </div>
   </Teleport>
 </template>
 
 <style scoped>
-.auth-modal-wide { width: min(480px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; }
+.auth-modal-wide {
+  width: min(880px, 100%);
+  padding: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  align-items: stretch;
+}
+.auth-visual { position: relative; min-height: 520px; }
+
+.auth-pane {
+  padding: 34px 34px 26px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+@media (max-width: 760px) {
+  .auth-modal-wide { grid-template-columns: 1fr; width: min(480px, 100%); overflow-y: auto; }
+  .auth-visual { display: none; }
+  .auth-pane { padding: 26px 22px 20px; max-height: none; }
+}
 .auth-mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 18px 0; padding: 4px; background: #edf3ee; }
 .auth-mode-switch button { min-height: 34px; display: flex; align-items: center; justify-content: center; gap: 5px; border: 0; background: transparent; color: #728078; font-size: 11px; cursor: pointer; }
 .auth-mode-switch button.selected { background: #fff; color: var(--forest); box-shadow: 0 3px 12px rgba(20,52,35,.08); }

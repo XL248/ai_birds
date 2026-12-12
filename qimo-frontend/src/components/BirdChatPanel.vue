@@ -569,6 +569,18 @@ onBeforeUnmount(() => {
     @dragleave="onDragLeave"
     @drop="onDropImage"
   >
+    <!-- 背景层：全屏用风景动图，小窗用蘑菇彩蛋 -->
+    <div class="chat-bg" aria-hidden="true">
+      <template v-if="maximized">
+        <div class="chat-bg__full"></div>
+        <div class="chat-bg__veil"></div>
+      </template>
+      <div v-else class="chat-bg__mush">
+        <span class="chat-bg__bubble">又是菇…</span>
+        <img src="/image/splash-orb.webp" alt="" loading="lazy" decoding="async" />
+      </div>
+    </div>
+
     <header>
       <div>
         <span><Bird :size="17" /></span>
@@ -693,23 +705,37 @@ onBeforeUnmount(() => {
     </div>
 
     <form class="bird-chat-form" @submit.prevent="send()">
-      <button type="button" class="chat-camera" title="上传照片识别" :disabled="sending" @click="pickImage">
-        <Camera :size="16" />
+      <button
+        type="button"
+        class="chat-camera"
+        title="上传照片识别"
+        aria-label="上传照片识别"
+        :disabled="sending"
+        @click="pickImage"
+      >
+        <Camera :size="18" />
+        <span>图片</span>
       </button>
       <textarea v-model="question" maxlength="500" rows="2" placeholder="问问恋恋关于鸟类的事情…" @keydown.enter.exact.prevent="send()"></textarea>
-      <button type="submit" :disabled="sending || !question.trim()"><Send :size="16" /></button>
+      <button type="submit" class="chat-send" :disabled="sending || !question.trim()" aria-label="发送">
+        <Send :size="17" />
+        <span>发送</span>
+      </button>
       <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden @change="onPickImage" />
     </form>
   </section>
 </template>
 
 <style scoped>
-.bird-chat-fab { position: fixed; z-index: 1800; width: 96px; height: 96px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; filter: drop-shadow(0 10px 22px rgba(8,30,18,.26)); }
+.bird-chat-fab { position: fixed; z-index: 2400; width: 96px; height: 96px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; filter: drop-shadow(0 10px 22px rgba(8,30,18,.26)); }
 .bird-chat-fab.dragging { cursor: grabbing; }
 .bird-chat-fab .fab-art { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
 .bird-chat-fab .fab-bubble { position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%); padding: 4px 10px; border: 1px solid #9db7a5; border-radius: 12px; background: #fff; color: var(--forest); font-size: 12px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 12px rgba(8,30,18,.14); }
 .bird-chat-fab .fab-bubble::after { content: ""; position: absolute; left: 50%; margin-left: -4px; bottom: -5px; width: 8px; height: 8px; border-right: 1px solid #9db7a5; border-bottom: 1px solid #9db7a5; background: #fff; transform: rotate(45deg); }
-.bird-chat-panel { position: fixed; overflow: hidden; z-index: 1800; right: 24px; bottom: 24px; width: min(390px, calc(100vw - 32px)); height: min(590px, calc(100vh - 48px)); display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; border: 1px solid #cfdcd3; background: #f8faf8; box-shadow: 0 24px 70px rgba(8,30,18,.28); }
+.bird-chat-panel > * { position: relative; z-index: 1; }
+.bird-chat-panel > .chat-bg { position: absolute; z-index: 0; }
+
+.bird-chat-panel { position: fixed; overflow: hidden; z-index: 2400; right: 24px; bottom: 24px; width: min(390px, calc(100vw - 32px)); height: min(590px, calc(100vh - 48px)); display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; border: 1px solid #cfdcd3; background: #f8faf8; box-shadow: 0 24px 70px rgba(8,30,18,.28); }
 .bird-chat-panel.maximized {
   top: 50%; left: 50%; right: auto; bottom: auto;
   width: min(1240px, 74vw);
@@ -719,6 +745,84 @@ onBeforeUnmount(() => {
   box-shadow: 0 32px 90px rgba(8,30,18,.34);
 }
 .bird-chat-panel.maximized .bird-chat-messages { padding: 16px 15px; }
+.bird-chat-panel.maximized .bird-chat-message { grid-template-columns: 32px minmax(0, 1fr); gap: 9px; }
+.bird-chat-panel.maximized .bird-chat-message.user { grid-template-columns: minmax(0, 1fr) 32px; }
+.bird-chat-panel.maximized .bird-chat-message > .msg-avatar { width: 32px; height: 32px; }
+.bird-chat-panel.maximized .bird-chat-message > div {
+  max-width: min(560px, 62%);
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.75;
+  border-radius: 14px;
+}
+.bird-chat-panel.maximized .bird-chat-message small { font-size: 10px; }
+
+/* 背景层 */
+.chat-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+
+.chat-bg__full {
+  position: absolute;
+  inset: 0;
+  background: url('/image/chat-bg-full.gif') center / cover no-repeat;
+  /* 大屏不做虚化：原图铺满整个面板 */
+  opacity: 1;
+  /* 动图本身帧率不高（6 帧），不额外加滤镜，省一层合成开销 */
+}
+
+.chat-bg__veil {
+  position: absolute;
+  inset: 0;
+  /* 只留极淡的边角过渡，保证顶部标题与底部输入区不打架 */
+  background: linear-gradient(180deg, rgba(248, 250, 248, .38) 0%, rgba(248, 250, 248, 0) 26%, rgba(248, 250, 248, 0) 72%, rgba(248, 250, 248, .55) 100%);
+}
+
+.chat-bg__mush {
+  position: absolute;
+  right: 4px;
+  bottom: 78px;
+  width: 104px;
+  opacity: .92;
+  animation: chatMushBob 4.6s ease-in-out infinite;
+}
+
+.chat-bg__mush img { display: block; width: 100%; height: auto; }
+
+.chat-bg__bubble {
+  position: absolute;
+  left: -32%;
+  top: -4%;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 1px solid #dbe7df;
+  background: rgba(255, 255, 255, .95);
+  color: #2c6b4e;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 14px rgba(18, 44, 34, .12);
+}
+
+.chat-bg__bubble::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  background: rgba(255, 255, 255, .95);
+  border-right: 1px solid #dbe7df;
+  border-bottom: 1px solid #dbe7df;
+  transform: rotate(45deg);
+}
+
+@keyframes chatMushBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-bg__mush { animation: none; }
+}
 .bird-chat-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 14px; background: #173d2a; color: #fff; }
 .bird-chat-panel > header > div { display: flex; align-items: center; gap: 9px; }
 .bird-chat-panel > header > div > span { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.12); }
@@ -780,17 +884,83 @@ onBeforeUnmount(() => {
 .bird-chat-message .cand-bar i { display: block; height: 100%; background: #2f7d55; }
 .bird-chat-message .cand-pct { text-align: right; font-weight: 700; color: #33544a; }
 .bird-chat-message > .msg-avatar.assistant { background: #eaf3ec; border: 1px solid #cfe0d4; }
-.bird-chat-message > div { padding: 9px 10px; background: #fff; border: 1px solid #dce5df; color: #42584b; font-size: 10px; line-height: 1.7; }
-.bird-chat-message.user > div { background: #edf4ef; }
+.bird-chat-message > div {
+  padding: 9px 11px;
+  background: #fff;
+  border: 1px solid #dce5df;
+  color: #42584b;
+  font-size: 10px;
+  line-height: 1.7;
+  border-radius: 12px;
+  max-width: 86%;
+  min-width: 0;
+  word-break: break-word;
+}
+.bird-chat-message.user { grid-template-columns: minmax(0, 1fr) 25px; }
+.bird-chat-message.user > .msg-avatar { order: 2; }
+.bird-chat-message.user > div { background: #e7f2ea; border-color: #cfe1d5; justify-self: end; }
 .bird-chat-message p { margin: 0; white-space: pre-wrap; }
 .bird-chat-message small { display: block; margin-top: 4px; color: #96a199; font-size: 7px; }
 .bird-chat-message.pending > div { display: flex; align-items: center; gap: 6px; color: #788a7f; }
-.bird-chat-context { display: flex; align-items: center; gap: 6px; padding: 7px 13px; border-top: 1px solid #e0e7e2; background: #f2f7f3; color: #5a7061; font-size: 8px; }
+.bird-chat-context { display: flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; margin: 0 12px; padding: 6px 10px; border: 1px solid #dde6e0; border-radius: 10px; background: #f2f7f3; color: #5a7061; font-size: 8px; }
+.bird-chat-panel.maximized .bird-chat-context { margin: 0 15px; }
 .bird-chat-context button { margin-left: auto; border: 0; background: transparent; color: #849188; cursor: pointer; }
 .bird-chat-error { margin: 0; padding: 8px 13px; background: #fff0ed; color: #a84e3e; font-size: 9px; }
-.bird-chat-form { display: grid; grid-template-columns: 34px minmax(0, 1fr) 38px; gap: 7px; padding: 10px; border-top: 1px solid #dce5df; background: #fff; }
-.chat-camera { border: 1px solid #cfdbd2; background: #f4f8f5; color: #486453; cursor: pointer; }
-.chat-camera:hover { border-color: #1c4632; color: #1c4632; }
+.bird-chat-form { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 9px; padding: 11px; border-top: 1px solid #dce5df; background: #fff; align-items: stretch; }
+
+/* 上传图片：做得像按钮，而不是一个小图标 */
+.chat-camera {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 52px;
+  border: 1.5px solid #b7cfc0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f3f9f4, #e7f2ea);
+  color: #1c5c40;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+}
+
+.chat-camera:hover:not(:disabled) {
+  background: #1c5c40;
+  border-color: #1c5c40;
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.chat-camera span { font-size: 11px; font-weight: 700; letter-spacing: .02em; line-height: 1; }
+.chat-camera:disabled { opacity: .5; cursor: not-allowed; }
+
+/* 发送：实体按钮 + 文字，禁用/可用一眼能分 */
+.chat-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 15px;
+  min-width: 88px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1e6a4a, #14503a);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(20, 80, 58, .22);
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+
+.chat-send:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 22px rgba(20, 80, 58, .28); }
+
+.chat-send:disabled {
+  background: #e3ebe6;
+  color: #93a89b;
+  box-shadow: none;
+  cursor: not-allowed;
+}
 .chat-dropzone { position: absolute; inset: 52px 0 0 0; z-index: 8; display: grid; place-content: center; justify-items: center; gap: 6px; border: 2px dashed #1c4632; background: rgba(238, 247, 241, .96); color: #1c4632; pointer-events: none; }
 .chat-dropzone strong { font-size: 12px; }
 .chat-dropzone span { font-size: 10px; color: #5c7265; }
@@ -799,9 +969,23 @@ onBeforeUnmount(() => {
 .chat-pending img { width: 40px; height: 40px; object-fit: cover; border: 1px solid #dce5df; }
 .chat-pending .pending-send { padding: 5px 10px; border: 0; background: #1c4632; color: #fff; font-size: 10px; font-weight: 700; cursor: pointer; }
 .chat-pending .pending-cancel { margin-left: auto; border: 0; background: none; color: #617469; cursor: pointer; }
-.bird-chat-form textarea { min-height: 54px; resize: none; padding: 8px 9px; border: 1px solid #cfdbd2; background: #fbfcfb; font: inherit; font-size: 10px; }
-.bird-chat-form button { border: 0; background: var(--forest); color: #fff; cursor: pointer; }
-.bird-chat-form button:disabled { opacity: .45; cursor: wait; }
+.bird-chat-form textarea {
+  min-height: 62px;
+  resize: none;
+  padding: 10px 11px;
+  border: 1px solid #cfdbd2;
+  border-radius: 12px;
+  background: #fbfcfb;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #24382d;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+.bird-chat-form textarea::placeholder { color: #93a79a; }
+.bird-chat-form textarea:focus { outline: none; border-color: #1e6a4a; box-shadow: 0 0 0 3px rgba(30, 106, 74, .12); }
+.bird-chat-form button { border: 0; font: inherit; }
 @media (max-width: 560px) {
   .bird-chat-fab { width: 78px; height: 78px; }
   .bird-chat-panel { right: 8px; bottom: 8px; width: calc(100vw - 16px); height: calc(100vh - 88px); }

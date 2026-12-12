@@ -126,6 +126,25 @@ public class BirdCatalogService {
     }
 
     /**
+     * 随机抽若干只已启用的物种，供「随机看鸟」星图用。
+     *
+     * @param limit 上限，内部按 MAX_PAGE_SIZE 夹紧
+     * @return 随机的物种条目（可能少于 limit）
+     */
+    @Transactional(readOnly = true)
+    public List<BirdItem> randomBirds(int limit) {
+        int size = Math.min(MAX_PAGE_SIZE, Math.max(1, limit));
+        MapSqlParameterSource parameters = new MapSqlParameterSource("limit", size);
+        List<BirdItem> items = jdbc.query(
+                ITEM_SELECT + " WHERE s.enabled = 1 ORDER BY RAND() LIMIT :limit",
+                parameters,
+                this::mapItem);
+        if (items.isEmpty()) {
+            return items;
+        }
+        return birdPhotoService.attachPreviews(items, 1);
+    }
+    /**
      * 读取某个物种的分节介绍内容（简介/分类/形态/栖息/习性/繁殖/保护/趣闻/辨识）。
      *
      * @param speciesId 物种主键

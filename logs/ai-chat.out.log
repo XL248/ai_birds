@@ -4,5 +4,5 @@
 七节条目 1365 条（D:\birdAI\serverAI\data\knowledge_v2.json）
 推理设备: cuda | dtype: float16
 LoRA 已加载: D:\birdAI\serverAI\lora_out\v7
-模型就绪 5.7s
+模型就绪 5.8s
 对话服务 http://127.0.0.1:8001/  (POST /api/chat, GET /health)

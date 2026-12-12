@@ -14,6 +14,8 @@ public class Comment {
     @TableField("bird_name")
     private String birdName;
     private String content;
+    @TableField("image_url")
+    private String imageUrl;
     @TableField(value = "created_at", fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 }

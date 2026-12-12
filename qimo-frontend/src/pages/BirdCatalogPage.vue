@@ -28,6 +28,7 @@ const router = useRouter()
 const session = useSessionStore()
 const searchInput = ref('')
 const items = ref([])
+const brokenThumbs = ref({})
 const facets = ref({
   orders: [],
   families: [],
@@ -301,6 +302,10 @@ function toggleGallery(bird) {
   expandedSlug.value = expandedSlug.value === bird.slug ? '' : bird.slug
 }
 
+function markThumbBroken(photo) {
+  brokenThumbs.value = { ...brokenThumbs.value, [photo.id]: true }
+}
+
 function flowPhotos(bird) {
   const previews = bird.previewPhotos || []
   return Number(bird.photoCount) > previews.length
@@ -473,9 +478,18 @@ function openLightbox(photos, index) {
                   :aria-hidden="photoIndex >= bird.previewPhotos.length ? 'true' : undefined"
                   :tabindex="photoIndex >= bird.previewPhotos.length ? -1 : 0"
                   :aria-label="`查看${bird.commonName}照片${photoIndex + 1}`"
+                  :class="{ 'is-broken': brokenThumbs[photo.id] }"
                   @click.stop="openLightbox(bird.previewPhotos, photoIndex % bird.previewPhotos.length)"
                 >
-                  <img :src="photo.thumbnailUrl || photo.imageUrl" :alt="photo.caption || bird.commonName" loading="lazy" decoding="async" />
+                  <img
+                    v-if="!brokenThumbs[photo.id]"
+                    :src="photo.thumbnailUrl || photo.imageUrl"
+                    :alt="photo.caption || bird.commonName"
+                    loading="lazy"
+                    decoding="async"
+                    @error="markThumbBroken(photo)"
+                  />
+                  <Images v-else :size="14" />
                 </button>
               </div>
               <button class="bird-gallery-toggle" type="button" @click.stop="toggleGallery(bird)">
@@ -546,7 +560,7 @@ function openLightbox(photos, index) {
 
 <style scoped>
 .bird-search-banner { min-height: 215px; background: #e3ede6; }
-.bird-search-shell { padding-block: 28px 82px; }
+.bird-search-shell { padding-block: 28px 82px; padding-inline: clamp(0px, 1.4vw, 16px); }
 .bird-search-intro { display: flex; align-items: center; justify-content: space-between; gap: 22px; padding: 18px 21px; border: 1px solid var(--line); background: #fff; }
 .bird-search-intro > div:first-child { display: flex; align-items: center; gap: 13px; }
 .bird-search-mark { width: 43px; height: 43px; display: grid; place-items: center; border-radius: 50%; background: #e3efe7; color: var(--forest); }
@@ -570,7 +584,7 @@ function openLightbox(photos, index) {
 .active-session-row button { margin-left: auto; border: 0; background: transparent; color: #8b6049; font-size: 9px; cursor: pointer; }
 .active-filter-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid #c8d9ce; background: #eef5f0; color: #496a58; font-size: 9px; cursor: pointer; }
 .clear-filter-button { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; border: 0; background: transparent; color: #8b5f4b; font-size: 9px; cursor: pointer; }
-.bird-search-layout { display: grid; grid-template-columns: 235px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 18px; }
+.bird-search-layout { display: grid; grid-template-columns: 235px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 18px; min-width: 0; }
 .bird-filter-panel { position: sticky; top: 148px; max-height: calc(100vh - 170px); overflow-y: auto; border: 1px solid var(--line); background: #fff; }
 .filter-panel-heading { min-height: 53px; display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .filter-panel-heading > div { display: flex; align-items: center; gap: 8px; color: #40584b; font-size: 12px; }
@@ -597,7 +611,7 @@ function openLightbox(photos, index) {
 .advanced-filters .filter-group { border-bottom: 0; }
 .representative-filter { width: calc(100% - 22px); min-height: 35px; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 11px; border: 1px solid #d6c590; background: #fffaf0; color: #8a6f2a; font-size: 10px; cursor: pointer; }
 .representative-filter.selected { border-color: #c49b36; background: #f7e9bb; color: #715718; font-weight: 700; }
-.bird-results-panel { min-width: 0; }
+.bird-results-panel { min-width: 0; padding-right: 2px; }
 .bird-results-heading { display: flex; align-items: end; justify-content: space-between; gap: 15px; margin-bottom: 13px; padding: 13px 2px; border-bottom: 1px solid #dbe4dd; scroll-margin-top: 155px; }
 .bird-results-heading h2 { margin: 0; font-size: 21px; }
 .bird-results-heading > span { color: #798a80; font-size: 10px; white-space: nowrap; }

@@ -3,10 +3,12 @@ import { computed } from 'vue'
 import { NotebookPen, Trophy } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import DiaryPage from './DiaryPage.vue'
+import { useSessionStore } from '../stores/session.js'
 import LeaderboardPage from './LeaderboardPage.vue'
 
 const route = useRoute()
 const router = useRouter()
+const session = useSessionStore()
 const activeTab = computed(() =>
   route.query.tab === 'leaderboard' ? 'leaderboard' : 'diary')
 
@@ -36,7 +38,7 @@ function selectTab(tab) {
     </button>
   </div>
 
-  <DiaryPage v-if="activeTab === 'diary'" embedded />
+  <DiaryPage v-if="activeTab === 'diary'" embedded :compose="!!session.user" />
   <LeaderboardPage v-else embedded />
 </template>
 

@@ -109,8 +109,20 @@ export const CITY_PROFILES = {
   }
 }
 
+/** 新增栖息地的城市可达性缺省值（局部城市再按 band 微调） */
+const HABITAT_FALLBACK = { RIVER: 0.5, LAKE: 0.5, SHRUB: 0.55, PLATEAU: 0.15, DESERT: 0.1, ISLAND: 0.15 }
+
+const BAND_HABITAT_BOOST = {
+  tibet: { PLATEAU: 0.92, DESERT: 0.25, LAKE: 0.6 },
+  northwest: { DESERT: 0.6, PLATEAU: 0.35 },
+  south: { ISLAND: 0.5, SHRUB: 0.7 },
+  east: { ISLAND: 0.35, LAKE: 0.6 }
+}
+
 export function cityProfile(cityId) {
-  return CITY_PROFILES[cityId] || CITY_PROFILES.beijing
+  const base = CITY_PROFILES[cityId] || CITY_PROFILES.beijing
+  const boost = BAND_HABITAT_BOOST[base.band] || {}
+  return { ...base, habitats: { ...HABITAT_FALLBACK, ...base.habitats, ...boost } }
 }
 
 /**

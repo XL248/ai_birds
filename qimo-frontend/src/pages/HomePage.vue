@@ -30,6 +30,7 @@ import {
   sunTimes
 } from '../utils/wildlife.js'
 import { cityProfile, expectCount } from '../utils/cityProfile.js'
+import HabitatCanvas from '../components/HabitatCanvas.vue'
 
 const session = useSessionStore()
 const router = useRouter()
@@ -92,8 +93,27 @@ const HABITATS = [
     desc: '稀薄空气里的飞行者',
     image: '/image/qxd_gaoshan.jpg',
     icon: Mountain
-  }
+  },
+  { key: 'LAKE', label: '湖泊', name: '湖泊', desc: '开阔水面上的浮游与潜行', image: '', icon: Waves },
+  { key: 'RIVER', label: '河流', name: '溪流', desc: '沿水线来回的翠色身影', image: '', icon: Waves },
+  { key: 'SHRUB', label: '灌丛', name: '灌丛', desc: '低矮枝叶间的藏身客', image: '', icon: Trees },
+  { key: 'GRASSLAND', label: '草原', name: '草原', desc: '风一吹就露面的走禽', image: '/image/qxd_caoyuan.jpeg', icon: Mountain }
 ]
+
+const habitatView = ref('cards')
+const atlasOpen = ref(false)
+const habitatCounts = computed(() => {
+  const out = {}
+  facets.value.habitats.forEach((row) => { out[row.key] = Number(row.count) || 0 })
+  return out
+})
+
+/* 地图与卡片共用同一套「本城可期待」计数，避免同一块地两种数字 */
+const habitatCardCounts = computed(() => {
+  const out = {}
+  habitatCards.value.forEach((item) => { out[item.key] = item.count })
+  return out
+})
 
 const habitatCards = computed(() => {
   const used = new Set()
@@ -214,12 +234,26 @@ async function loadLocalActivity() {
 }
 
 onMounted(async () => {
+  if (new URLSearchParams(location.search).has('map') || new URLSearchParams(location.search).has('atlas')) {
+    habitatView.value = 'map'
+    atlasOpen.value = true
+  }
   await Promise.all([loadAll(), loadLocalActivity()])
   await loadMine()
 })
 
 function openAuth() {
   session.openAuth('login')
+}
+
+function closeAtlas() {
+  habitatView.value = 'cards'
+  atlasOpen.value = false
+}
+
+function openAtlas() {
+  habitatView.value = 'map'
+  atlasOpen.value = true
 }
 
 function gotoHabitat(key) {
@@ -234,7 +268,14 @@ function fmtDate(value) {
 </script>
 
 <template>
-  <div class="home">
+  <div class="home" :class="{ 'is-atlas': atlasOpen }">
+    <HabitatCanvas
+      :live="atlasOpen"
+      :counts="habitatCounts"
+      @select="(code) => { atlasOpen = false; gotoHabitat(code) }"
+      @exit="closeAtlas"
+    />
+
     <!-- 1. 今日观鸟条 -->
     <section class="today-bar" aria-label="今日观鸟">
       <div class="today-inner">
@@ -277,6 +318,17 @@ function fmtDate(value) {
 
         <p v-if="error" class="home-error">{{ error }}</p>
 
+        <!-- 彩蛋：会走路的蘑菇 -->
+        <div class="hero-mushroom" aria-hidden="true">
+          <span class="hero-mushroom__bubble">居然是菇！</span>
+          <img src="/image/splash-orb.webp" alt="" loading="lazy" decoding="async" />
+        </div>
+
+        <div class="habitat-switch" role="tablist" aria-label="栖息地视图">
+          <button type="button" :class="{ selected: habitatView === 'cards' }" @click="habitatView = 'cards'">卡片</button>
+          <button type="button" :class="{ selected: habitatView === 'map' }" @click="openAtlas">生态地图</button>
+        </div>
+
         <div class="habitat-grid">
           <a
             v-for="item in habitatCards"
@@ -286,7 +338,8 @@ function fmtDate(value) {
             href="#"
             @click.prevent="gotoHabitat(item.key)"
           >
-            <span class="habitat-photo" :style="{ backgroundImage: `url(${item.image})` }">
+            <span class="habitat-photo" :class="{ 'is-plain': !item.image }" :style="item.image ? { backgroundImage: `url(${item.image})` } : {}">
+              <component v-if="!item.image" :is="item.icon" class="habitat-photo__mark" :size="92" :stroke-width="1" />
               <span class="habitat-badge">
                 <component :is="item.icon" :size="12" />
                 <template v-if="item.count">{{ item.count }} 种</template>
@@ -393,6 +446,13 @@ function fmtDate(value) {
             </p>
           </div>
         </section>
+        <section v-else class="quiz-band is-empty">
+          <div class="quiz-photo"><span class="quiz-noimg"><Bird :size="28" /></span><span class="quiz-tag"><Target :size="11" />每日一题</span></div>
+          <div class="quiz-body">
+            <h2>这只是什么鸟？</h2>
+            <p class="quiz-hint">题目正在准备，稍后刷新就能答题。</p>
+          </div>
+        </section>
       </div>
 
       <!-- 右栏 -->
@@ -444,6 +504,8 @@ function fmtDate(value) {
       </aside>
     </div>
   </div>
+
+
 </template>
 
 <style scoped>
@@ -522,7 +584,7 @@ function fmtDate(value) {
 .home-wrap {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 296px;
-  gap: 26px;
+  gap: 30px;
   max-width: var(--page);
   margin: 0 auto;
   padding: 26px var(--gutter) 0;
@@ -581,10 +643,122 @@ function fmtDate(value) {
 }
 
 /* ---------- 栖息地卡 ---------- */
+/* ---------- 手绘地图：常态是整页背景，进图集时内容淡出、地图铺满 ---------- */
+.home { padding-bottom: 56px; isolation: isolate; }
+
+.home > :not(.habitat-canvas) { position: relative; z-index: 1; }
+
+/* 只给中间这列「交互模块」蒙一层磨砂，页面四周的底图保持清晰 */
+.home-main { position: relative; }
+.home-main::before {
+  content: "";
+  position: absolute;
+  inset: -18px -14px -20px;
+  z-index: -1;
+  border-radius: 26px;
+  background: linear-gradient(180deg, rgba(251, 247, 237, .74), rgba(248, 243, 231, .68));
+  border: 1px solid rgba(255, 255, 255, .6);
+  box-shadow: 0 24px 60px rgba(24, 54, 40, .1);
+  transition: opacity .4s ease;
+}
+
+.home.is-atlas .home-main::before { opacity: 0; }
+
+.home-side { position: relative; }
+.home-side::before {
+  content: "";
+  position: absolute;
+  inset: -16px -12px;
+  z-index: -1;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(251, 247, 237, .7), rgba(248, 243, 231, .64));
+  border: 1px solid rgba(255, 255, 255, .55);
+  box-shadow: 0 18px 44px rgba(24, 54, 40, .08);
+  transition: opacity .4s ease;
+}
+
+.home.is-atlas .home-side::before { opacity: 0; }
+
+.today-bar,
+.home-wrap { transition: opacity .42s ease, transform .5s cubic-bezier(.22, .9, .24, 1); }
+
+.home.is-atlas .today-bar,
+.home.is-atlas .home-wrap {
+  opacity: 0;
+  transform: translateY(16px) scale(.994);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today-bar,
+  .home-wrap { transition: none; }
+}
+
 .habitat-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1180px) {
+  .habitat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.habitat-switch {
+  display: inline-flex;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(20, 52, 35, 0.12);
+  background: rgba(255, 253, 246, 0.8);
+}
+
+.habitat-switch button {
+  min-width: 76px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #6d7d72;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.24s ease, color 0.24s ease;
+}
+
+.habitat-switch button.selected {
+  background: var(--forest, #1e6a4a);
+  color: #f6efdc;
+}
+
+.habitat-photo.is-plain {
+  background:
+    radial-gradient(120% 120% at 30% 10%, #dcecdf, #c9ddcf 60%, #b9d2c0) !important;
+  position: relative;
+}
+
+.habitat-photo__mark {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  color: rgba(30, 106, 74, 0.26);
+  pointer-events: none;
+}
+
+.habitat-photo.is-plain {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 12px;
+}
+
+.habitat-photo.is-plain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(30, 106, 74, 0.18) 1px, transparent 1.4px);
+  background-size: 12px 12px;
 }
 .habitat-card {
   position: relative;
@@ -975,5 +1149,96 @@ function fmtDate(value) {
   .home-wrap { padding: 18px var(--gutter) 0; }
   .habitat-photo { height: 132px; }
   .quiz-options button { flex: 1 1 100%; justify-content: center; }
+}
+
+.quiz-band.is-empty .quiz-body { justify-content: center; }
+.quiz-band.is-empty .quiz-hint { color: #7d8d83; }
+
+/* 首页彩蛋：走路的蘑菇 + 气泡（纯装饰，不挡点击） */
+.home-main { position: relative; }
+
+.hero-mushroom {
+  position: absolute;
+  top: clamp(10px, 2vw, 26px);
+  right: clamp(4px, 1.4vw, 18px);
+  width: clamp(150px, 16vw, 206px);
+  pointer-events: none;
+  z-index: 0;
+  animation: mushroomBob 4.2s ease-in-out infinite;
+}
+
+.hero-mushroom img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 12px rgba(18, 44, 34, .2));
+  pointer-events: auto;
+}
+
+/* 脚下的软阴影：用渐变画，比 drop-shadow 便宜 */
+.hero-mushroom::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 2%;
+  height: 12%;
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(24, 52, 40, .28), rgba(24, 52, 40, 0) 72%);
+  z-index: -1;
+}
+
+.hero-mushroom__bubble {
+  position: absolute;
+  left: -44%;
+  top: 6%;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .8);
+  background: rgba(255, 253, 246, .94);
+  box-shadow: 0 10px 22px rgba(18, 44, 34, .14);
+  color: #1f5c42;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  animation: bubbleFloat 4.2s ease-in-out infinite;
+}
+
+.hero-mushroom__bubble::after {
+  content: '';
+  position: absolute;
+  right: 14px;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background: rgba(255, 253, 246, .94);
+  border-right: 1px solid rgba(255, 255, 255, .8);
+  border-bottom: 1px solid rgba(255, 255, 255, .8);
+  transform: rotate(45deg);
+}
+
+@keyframes mushroomBob {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-6px) rotate(1.2deg); }
+}
+
+@keyframes bubbleFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@media (max-width: 900px) {
+  .hero-mushroom { width: 84px; top: 2px; right: 2px; opacity: .95; }
+  .hero-mushroom__bubble { left: -54%; top: 0; font-size: 11px; padding: 5px 9px; }
+}
+
+@media (max-width: 620px) {
+  .hero-mushroom { width: 64px; top: 0; right: 0; }
+  .hero-mushroom__bubble { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-mushroom, .hero-mushroom__bubble { animation: none; }
 }
 </style>

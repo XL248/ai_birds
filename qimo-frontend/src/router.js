@@ -3,6 +3,7 @@ import { useSessionStore } from './stores/session.js'
 
 const HomePage = () => import('./pages/HomePage.vue')
 const BirdCatalogPage = () => import('./pages/BirdCatalogPage.vue')
+const RandomBirdPage = () => import('./pages/RandomBirdPage.vue')
 const CommunityPage = () => import('./pages/CommunityPage.vue')
 const ProfilePage = () => import('./pages/ProfilePage.vue')
 const AdminRbacPage = () => import('./pages/AdminRbacPage.vue')
@@ -17,6 +18,7 @@ const router = createRouter({
   routes: [
     { path: '/', component: HomePage },
     { path: '/birds', component: BirdCatalogPage },
+    { path: '/random', component: RandomBirdPage },
     {
       path: '/birds/:slug',
       redirect: (to) => ({ path: '/birds', query: { species: to.params.slug } })

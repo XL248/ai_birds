@@ -1,0 +1,9 @@
+
+  VITE v6.4.5  ready in 599 ms
+
+  ➜  Local:   http://127.0.0.1:5184/
+17:39:04 [vite] (client) hmr update /src/components/BirdAlbumSection.vue
+17:41:23 [vite] (client) hmr update /src/pages/DiaryPage.vue
+17:41:30 [vite] (client) hmr update /src/style.modern.css
+17:41:49 [vite] (client) hmr update /src/pages/BirdCatalogPage.vue
+17:42:06 [vite] (client) hmr update /src/style.modern.css

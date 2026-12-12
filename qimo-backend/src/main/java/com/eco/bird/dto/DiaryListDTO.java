@@ -13,4 +13,5 @@ public class DiaryListDTO {
     private LocalDateTime createdAt;
     private String username;
     private String nickname;
+    private Integer commentCount = 0;
 }

@@ -63,6 +63,7 @@ public class SecurityConfig {
                                 "/api/social/diaries",
                                 "/api/social/local-activity",
                                 "/api/social/diary/*",
+                                "/api/social/diary/*/comments",
                                 "/api/social/leaderboard",
                                 "/api/social/achievements")
                         .permitAll()

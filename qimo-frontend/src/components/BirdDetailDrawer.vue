@@ -4,6 +4,8 @@ import {
   Bird,
   CalendarDays,
   Camera,
+  ChevronLeft,
+  ChevronRight,
   Heart,
   HeartPulse,
   Leaf,
@@ -16,6 +18,7 @@ import {
 } from 'lucide-vue-next'
 import { api } from '../api.js'
 import BirdAlbumSection from './BirdAlbumSection.vue'
+import CommentImageButton from './CommentImageButton.vue'
 import { useSessionStore } from '../stores/session.js'
 
 const props = defineProps({
@@ -30,6 +33,28 @@ const status = ref({ observed: false, observationCount: 0, favorited: false })
 const comments = ref([])
 const articleSections = ref([])
 const commentText = ref('')
+const commentImage = ref('')
+const canModerate = computed(() =>
+  session.hasRole?.('ADMIN') || session.hasRole?.('SUPER_ADMIN') || session.hasPermission?.('social.comment.manage')
+)
+
+function canDeleteComment(comment) {
+  return canModerate.value || (session.user && session.user.id === comment.userId)
+}
+
+async function removeComment(comment) {
+  if (!window.confirm('删除这条评论？删除后不可恢复。')) return
+  actionError.value = ''
+  try {
+    await api.delete(`/api/social/comment/${comment.id}`)
+    const result = await api.get(
+      `/api/social/comments?birdName=${encodeURIComponent(props.bird.commonName)}`)
+    comments.value = result.comments || []
+    actionMessage.value = '评论已删除。'
+  } catch (error) {
+    actionError.value = error.message || '删除失败。'
+  }
+}
 const showObservationForm = ref(false)
 const observationPhotoInput = ref(null)
 const observationPhoto = ref(null)
@@ -45,13 +70,26 @@ const detailBusy = ref(false)
 const actionBusy = ref('')
 const actionMessage = ref('')
 const actionError = ref('')
+const expanded = ref(false)
 
 const imageStyle = computed(() => props.bird?.imageUrl
   ? { backgroundImage: `url("${props.bird.imageUrl}")` }
   : {})
 
 function onKeydown(event) {
-  if (event.key === 'Escape') emit('close')
+  if (event.key !== 'Escape') return
+  if (event.defaultPrevented) return
+  // 别把聊天面板里的 Esc 抢走
+  if (event.target instanceof Element && event.target.closest('.bird-chat-panel')) return
+  if (expanded.value) {
+    expanded.value = false
+    return
+  }
+  emit('close')
+}
+
+function toggleExpanded() {
+  expanded.value = !expanded.value
 }
 
 function setBodyLock(locked) {
@@ -60,6 +98,17 @@ function setBodyLock(locked) {
 
 watch(() => props.bird, (bird) => setBodyLock(Boolean(bird || props.loading)), {
   immediate: true
+})
+watch(() => props.bird?.slug, () => {
+  expanded.value = false
+})
+
+watch([() => Boolean(props.bird), expanded], ([open]) => {
+  document.documentElement.classList.toggle('drawer-open', open)
+}, { immediate: true })
+onBeforeUnmount(() => {
+  document.documentElement.classList.remove('drawer-open')
+  setBodyLock(false)
 })
 watch(() => props.bird?.commonName, loadCommunityDetails, { immediate: true })
 watch(() => props.bird?.slug, loadArticle, { immediate: true })
@@ -263,9 +312,11 @@ async function addComment() {
   try {
     await api.post('/api/social/comment', {
       birdName: props.bird.commonName,
-      content
+      content,
+      imageUrl: commentImage.value || null
     })
     commentText.value = ''
+    commentImage.value = ''
     const result = await api.get(
       `/api/social/comments?birdName=${encodeURIComponent(props.bird.commonName)}`)
     comments.value = result.comments || []
@@ -287,9 +338,38 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <div class="bird-drawer-layer" @click.self="emit('close')">
-      <aside class="bird-drawer" role="dialog" aria-modal="true" aria-labelledby="bird-drawer-title">
-        <button class="bird-drawer-close icon-button" type="button" aria-label="关闭鸟类详情" @click="emit('close')">
+    <div class="bird-drawer-layer" :class="{ 'is-expanded': expanded }" @click.self="emit('close')">
+      <button
+        class="drawer-expand"
+        type="button"
+        aria-label="展开物种详情"
+        title="展开物种详情"
+        @click="toggleExpanded"
+      >
+        <ChevronLeft :size="18" />
+      </button>
+      <button
+        v-if="expanded"
+        class="drawer-collapse"
+        type="button"
+        aria-label="收起到侧栏"
+        title="收起到侧栏"
+        @click="toggleExpanded"
+      >
+        <ChevronRight :size="18" />
+      </button>
+
+      <aside class="bird-drawer" :class="{ 'is-expanded': expanded }" role="dialog" aria-modal="true" aria-labelledby="bird-drawer-title">
+        <header v-if="expanded" class="drawer-topbar">
+          <p class="drawer-topbar__crumb">
+            {{ bird?.orderName || '分类' }} <i>/</i> {{ bird?.familyName || '科' }} <i>/</i>
+            <strong>{{ bird?.commonName || '物种详情' }}</strong>
+          </p>
+          <button class="drawer-topbar__close" type="button" aria-label="关闭" @click="emit('close')">
+            <X :size="18" />
+          </button>
+        </header>
+        <button v-if="!expanded" class="bird-drawer-close icon-button" type="button" aria-label="关闭鸟类详情" @click="emit('close')">
           <X :size="19" />
         </button>
 
@@ -335,14 +415,15 @@ onBeforeUnmount(() => {
               @open-photo="(photos, index) => emit('open-album-photo', photos, index)"
             />
 
-            <section v-if="articleSections.length" class="drawer-article">
+            <section class="drawer-article">
               <div class="drawer-section-heading">
-                <div><strong>物种档案</strong><small>{{ articleSections.length }} 节</small></div>
+                <div><strong>物种档案</strong><small>{{ articleSections.length ? `${articleSections.length} 节` : '暂无词条' }}</small></div>
               </div>
               <details v-for="sec in articleSections" :key="sec.section" class="drawer-article-block" :open="sec.section === 'intro' || sec.section === 'morph'">
                 <summary>{{ sec.title }}</summary>
                 <div class="drawer-article-body" v-html="formatSection(sec.content)"></div>
               </details>
+              <p v-if="!articleSections.length" class="drawer-article-empty">这个物种还没有整理档案词条，等编辑补上后会显示在这里。</p>
             </section>
 
             <section class="drawer-observation">
@@ -396,10 +477,13 @@ onBeforeUnmount(() => {
                 <div><strong><MessageCircle :size="15" />观察交流</strong><small>{{ comments.length }} 条记录</small></div>
               </div>
               <form class="drawer-comment-form" @submit.prevent="addComment">
-                <textarea v-model="commentText" maxlength="500" rows="3" :placeholder="session.user ? '分享观察时间、地点或行为线索' : '登录后参与观察交流'"></textarea>
-                <button class="button button-outline" type="submit" :disabled="actionBusy === 'comment' || !commentText.trim()">
-                  <LoaderCircle v-if="actionBusy === 'comment'" class="spin" :size="14" /><Send v-else :size="14" />发布
-                </button>
+                <textarea v-model="commentText" maxlength="500" rows="3" :placeholder="session.user ? '分享观察时间、地点或行为线索，可以配一张图' : '登录后参与观察交流'"></textarea>
+                <div class="drawer-comment-tools">
+                  <CommentImageButton v-model="commentImage" :disabled="!session.user" />
+                  <button class="button button-outline" type="submit" :disabled="actionBusy === 'comment' || !commentText.trim()">
+                    <LoaderCircle v-if="actionBusy === 'comment'" class="spin" :size="14" /><Send v-else :size="14" />发布
+                  </button>
+                </div>
               </form>
               <p v-if="!comments.length" class="drawer-comments-empty">还没有交流记录，欢迎留下第一条观察。</p>
               <article v-for="comment in comments" :key="comment.id" class="drawer-comment">
@@ -407,7 +491,22 @@ onBeforeUnmount(() => {
                 <div>
                   <strong>{{ comment.nickname || comment.username }}</strong>
                   <p>{{ comment.content }}</p>
+                  <a
+                    v-if="comment.imageUrl"
+                    class="drawer-comment-photo"
+                    :href="comment.imageUrl"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <img :src="comment.imageUrl" alt="评论配图" loading="lazy" />
+                  </a>
                   <time>{{ new Date(comment.created_at || comment.createdAt).toLocaleString('zh-CN') }}</time>
+                  <button
+                    v-if="canDeleteComment(comment)"
+                    type="button"
+                    class="drawer-comment-delete"
+                    @click="removeComment(comment)"
+                  >删除</button>
                 </div>
               </article>
             </section>
@@ -452,6 +551,7 @@ onBeforeUnmount(() => {
 .drawer-taxonomy strong { display: block; margin-top: 4px; color: #3f574a; font-size: 11px; }
 .drawer-description { margin: 22px 0; color: #586b60; font-size: 13px; line-height: 1.9; }
 .drawer-article { margin: 20px 0; }
+.drawer-article-empty { margin: 0; padding: 16px; border: 1px dashed rgba(30, 106, 74, .22); border-radius: 10px; color: #7b8b81; font-size: 12.5px; line-height: 1.8; background: rgba(255, 255, 255, .6); }
 .drawer-article-block { border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 10px; margin-bottom: 8px; background: #fff; }
 .drawer-article-block > summary { cursor: pointer; padding: 10px 14px; font-size: 13px; font-weight: 600; list-style: none; display: flex; align-items: center; justify-content: space-between; }
 .drawer-article-block > summary::-webkit-details-marker { display: none; }
@@ -493,8 +593,15 @@ onBeforeUnmount(() => {
 .drawer-action-message { color: #3d7354; }
 .drawer-action-error { color: #a44d3e; }
 .drawer-comments { margin-top: 20px; padding-top: 17px; border-top: 1px solid #dce5de; }
-.drawer-comment-form { display: flex; align-items: end; gap: 7px; margin-top: 11px; }
-.drawer-comment-form textarea { flex: 1; min-height: 62px; background: #fff; font-size: 10px; }
+.drawer-comment-form { display: block; margin-top: 11px; }
+.drawer-comment-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+}
+.drawer-comment-form textarea { width: 100%; min-height: 62px; background: #fff; font-size: 11px; }
 .drawer-comment-form .button { min-height: 34px; padding-inline: 9px; font-size: 9px; white-space: nowrap; }
 .drawer-comments-empty { margin: 13px 0 0; color: #8a978f; font-size: 9px; }
 .drawer-comment { display: flex; gap: 8px; padding: 12px 0; border-bottom: 1px solid #e4ebe6; }
@@ -503,6 +610,24 @@ onBeforeUnmount(() => {
 .drawer-comment strong { color: #435a4d; font-size: 9px; }
 .drawer-comment p { margin: 4px 0; color: #617268; font-size: 10px; line-height: 1.65; white-space: pre-wrap; }
 .drawer-comment time { color: #98a39c; font-size: 8px; }
+.drawer-comment-delete {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b4472f;
+  font-size: 8px;
+  cursor: pointer;
+}
+.drawer-comment-delete:hover { text-decoration: underline; }
+.drawer-comment-photo { display: inline-block; margin: 6px 0 2px; max-width: 100%; }
+.drawer-comment-photo img {
+  max-width: 200px;
+  max-height: 200px;
+  width: auto;
+  border-radius: 8px;
+  border: 1px solid var(--line, rgba(20, 40, 32, .12));
+}
 .drawer-note { display: flex; gap: 10px; margin-top: 20px; padding: 14px; background: #e9f2eb; color: #456b54; }
 .drawer-note svg { flex: 0 0 auto; }
 .drawer-note strong { font-size: 11px; }
@@ -515,4 +640,213 @@ onBeforeUnmount(() => {
   .drawer-title-row h2 { font-size: 27px; }
   .drawer-facts { grid-template-columns: 1fr; }
 }
+
+/* ---------- 展开详情页 ---------- */
+.drawer-expand {
+  position: absolute;
+  top: 50%;
+  right: min(500px, 96vw);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(30, 106, 74, .22);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #1e6a4a;
+  box-shadow: 0 6px 18px rgba(16, 40, 29, .18);
+  cursor: pointer;
+  transform: translate(50%, -50%);
+  transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
+  z-index: 3;
+}
+
+.bird-drawer-layer.is-expanded .drawer-expand { display: none; }
+
+.drawer-collapse {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(30, 106, 74, .22);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #1e6a4a;
+  box-shadow: 0 6px 18px rgba(16, 40, 29, .18);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.drawer-collapse:hover {
+  background: #1e6a4a;
+  color: #f6f1e4;
+  transform: translateY(-50%) scale(1.06);
+  box-shadow: 0 8px 22px rgba(16, 40, 29, .26);
+}
+
+.drawer-expand:hover {
+  background: #1e6a4a;
+  color: #f6f1e4;
+  transform: translate(50%, -50%) scale(1.06);
+  box-shadow: 0 8px 22px rgba(16, 40, 29, .26);
+}
+
+.bird-drawer { will-change: transform; }
+.bird-drawer-layer.is-expanded { background: transparent; }
+
+.bird-drawer.is-expanded {
+  width: 100% !important;
+  max-width: none !important;
+  border-radius: 0 !important;
+  border-left: 0 !important;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(420px, .96fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: clamp(20px, 2.6vw, 44px);
+  align-content: start;
+  padding: 0 clamp(20px, 3vw, 54px) 48px;
+  background: #f6f9f5;
+  box-shadow: none;
+  overflow-y: auto;
+  animation: drawerExpandIn .26s cubic-bezier(.22, .9, .24, 1);
+}
+
+@keyframes drawerExpandIn {
+  from { opacity: 0; transform: scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+
+.drawer-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 calc(clamp(20px, 3vw, 54px) * -1);
+  padding: 14px clamp(20px, 3vw, 54px);
+  background: rgba(246, 249, 245, .92);
+  border-bottom: 1px solid rgba(20, 60, 42, .08);
+}
+
+.drawer-topbar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid rgba(30, 106, 74, .2);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #1e6a4a;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.drawer-topbar__back:hover { background: #eef5ee; }
+
+.drawer-topbar__crumb {
+  flex: 1;
+  margin: 0;
+  color: #6d8177;
+  font-size: 12.5px;
+  letter-spacing: .04em;
+}
+
+.drawer-topbar__crumb i { margin: 0 6px; font-style: normal; color: rgba(30, 106, 74, .4); }
+.drawer-topbar__crumb strong { color: #14241c; font-weight: 600; letter-spacing: .02em; }
+
+.drawer-topbar__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(20, 60, 42, .14);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #2c4438;
+  cursor: pointer;
+}
+
+.drawer-topbar__close:hover { background: #eef5ee; }
+
+.bird-drawer.is-expanded .bird-drawer-image {
+  grid-column: 1;
+  grid-row: 2;
+  position: sticky;
+  top: 78px;
+  height: min(70vh, 640px) !important;
+  margin: 18px 0 0;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 22px 56px rgba(16, 40, 29, .16);
+}
+
+.bird-drawer.is-expanded .bird-drawer-body {
+  grid-column: 2;
+  grid-row: 2;
+  max-width: 780px;
+  padding: 26px 0 32px !important;
+}
+
+.bird-drawer.is-expanded h2#bird-drawer-title { font-size: clamp(30px, 3.4vw, 42px); }
+
+.bird-drawer.is-expanded .drawer-taxonomy { gap: 0; border-radius: 14px; }
+.bird-drawer.is-expanded .drawer-taxonomy span { flex: 1; }
+
+.bird-drawer.is-expanded .drawer-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+.bird-drawer.is-expanded .drawer-facts > div {
+  padding: 12px 14px;
+  border: 1px solid rgba(20, 60, 42, .08);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.bird-drawer.is-expanded .drawer-description { font-size: 15px; line-height: 1.85; }
+
+@media (max-width: 980px) {
+  .bird-drawer.is-expanded {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+  }
+
+  .bird-drawer.is-expanded .bird-drawer-image {
+    grid-column: 1;
+    grid-row: 2;
+    position: relative;
+    top: 0;
+    height: min(44vh, 340px);
+  }
+
+  .bird-drawer.is-expanded .bird-drawer-body { grid-column: 1; grid-row: 3; padding-top: 20px; }
+}
+
+@media (max-width: 560px) {
+  .drawer-expand { display: none; }
+  .bird-drawer.is-expanded .bird-drawer-body { padding: 18px 0 20px; }
+}
+
+/* 打开详情时暂停整页背景动画，减少合成开销 */
+html.drawer-open .site-bg,
+html.drawer-open .cursor-glow { display: none !important; }
+html.drawer-open .site-bg * { animation-play-state: paused !important; }
+
+/* 长文区块离屏不布局/不绘制，滚动更稳 */
+.drawer-article,
+.drawer-comments {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
 </style>

@@ -1,7 +1,10 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ArrowRight, Award, Bird, CalendarDays, Heart, LoaderCircle, LockKeyhole, NotebookPen, RefreshCw, Save, UserRound, X } from 'lucide-vue-next'
+import { ArrowRight, Award, Bird, CalendarDays, Heart, Images, LoaderCircle, LockKeyhole, NotebookPen, RefreshCw, Save, UserRound, X, MessageSquare } from 'lucide-vue-next'
 import { RouterLink, useRouter } from 'vue-router'
+import MySubmissions from '../components/MySubmissions.vue'
+import MyComments from '../components/MyComments.vue'
+import DiaryPage from './DiaryPage.vue'
 import EmptyState from '../components/EmptyState.vue'
 import { api } from '../api.js'
 import { useSessionStore } from '../stores/session.js'
@@ -219,6 +222,9 @@ async function changePassword() {
             <button type="button" role="tab" :aria-selected="activeTab === 'observations'" :class="{ selected: activeTab === 'observations' }" @click="activeTab = 'observations'"><Bird :size="16" /> 观察记录</button>
             <button type="button" role="tab" :aria-selected="activeTab === 'favorites'" :class="{ selected: activeTab === 'favorites' }" @click="activeTab = 'favorites'"><Heart :size="16" /> 收藏</button>
             <button type="button" role="tab" :aria-selected="activeTab === 'achievements'" :class="{ selected: activeTab === 'achievements' }" @click="activeTab = 'achievements'"><Award :size="16" /> 成就</button>
+            <button type="button" role="tab" :aria-selected="activeTab === 'diary'" :class="{ selected: activeTab === 'diary' }" @click="activeTab = 'diary'"><NotebookPen :size="16" /> 我的日记</button>
+            <button type="button" role="tab" :aria-selected="activeTab === 'photos'" :class="{ selected: activeTab === 'photos' }" @click="activeTab = 'photos'"><Images :size="16" /> 我的投稿</button>
+            <button type="button" role="tab" :aria-selected="activeTab === 'comments'" :class="{ selected: activeTab === 'comments' }" @click="activeTab = 'comments'"><MessageSquare :size="16" /> 我的评论</button>
           </div>
           <div v-if="activeTab === 'observations'" class="session-toolbar">
             <div><strong>观鸟清单</strong><small>一次出行可连续记录多个鸟种</small></div>
@@ -234,14 +240,18 @@ async function changePassword() {
             <p v-if="sessionError" class="form-message is-error">{{ sessionError }}</p>
             <div class="form-footer"><button class="button button-outline" type="button" @click="showSessionForm = false">取消</button><button class="button button-primary" type="submit" :disabled="sessionSaving"><LoaderCircle v-if="sessionSaving" class="spin" :size="15" /><Save v-else :size="15" />创建并开始</button></div>
           </form>
-          <div v-if="activeTab === 'observations' && observationSessions.length" class="session-list">
+          <div v-if="activeTab === 'observations'" class="session-list">
             <article v-for="item in observationSessions.slice(0, 3)" :key="item.id" class="session-row">
               <span class="record-mark"><NotebookPen :size="16" /></span>
               <div><strong>{{ item.location || '未填写地点' }}</strong><small>{{ new Date(item.startedAt).toLocaleDateString('zh-CN') }} · {{ item.speciesCount }} 种 / {{ item.observationCount }} 次</small></div>
               <RouterLink :to="{ path: '/birds', query: { session: item.id } }">添加鸟种 <ArrowRight :size="14" /></RouterLink>
             </article>
+            <p v-if="!observationSessions.length" class="session-empty">还没有进行中的观察清单；从右上角「开始一次观鸟」新建，会出现在这里。</p>
           </div>
-          <div class="profile-record-list">
+          <DiaryPage v-if="activeTab === 'diary'" embedded mine compose />
+          <MySubmissions v-if="activeTab === 'photos'" />
+          <MyComments v-if="activeTab === 'comments'" />
+          <div v-if="!['photos', 'diary', 'comments'].includes(activeTab)" class="profile-record-list">
             <EmptyState v-if="!activeRecords.length" :title="activeTab === 'observations' ? '还没有观察记录' : activeTab === 'favorites' ? '还没有收藏物种' : '还没有获得徽章'" detail="浏览鸟类图鉴，开始积累你的观察档案。" />
             <div v-for="item in activeRecords" :key="item.id || item.name || item.bird_name" class="profile-record">
               <span
@@ -323,3 +333,8 @@ async function changePassword() {
     </Transition>
   </Teleport>
 </template>
+
+<style scoped>
+
+.session-empty { margin: 0; padding: 14px 16px; border: 1px dashed rgba(30, 106, 74, .2); border-radius: 10px; color: #7d8d83; font-size: 12.5px; line-height: 1.7; }
+</style>

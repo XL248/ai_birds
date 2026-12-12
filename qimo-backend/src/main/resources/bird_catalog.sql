@@ -418,3 +418,68 @@ CREATE TABLE IF NOT EXISTS bird_species_article (
   KEY idx_article_species (species_id),
   CONSTRAINT fk_article_species FOREIGN KEY (species_id) REFERENCES bird_species (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 11. 栖息地扩展（2026-12 新增：河流/湖泊/灌丛/高原/荒漠/岛屿）
+INSERT INTO bird_habitat (code, name, sort_order) VALUES
+  ('RIVER',   '河流', 25),
+  ('LAKE',    '湖泊', 27),
+  ('SHRUB',   '灌丛', 35),
+  ('PLATEAU', '高原', 65),
+  ('DESERT',  '荒漠', 75),
+  ('ISLAND',  '岛屿', 85)
+ON DUPLICATE KEY UPDATE name = VALUES(name), sort_order = VALUES(sort_order);
+
+INSERT IGNORE INTO bird_species_habitat (species_id, habitat_id)
+SELECT s.id, h.id FROM bird_species s
+JOIN bird_family f ON f.id = s.family_id
+JOIN bird_habitat h ON h.code IN (
+  CASE f.code
+    WHEN 'ALCEDINIDAE' THEN 'RIVER'
+    WHEN 'CINCLIDAE' THEN 'RIVER'
+    WHEN 'MOTACILLIDAE' THEN 'RIVER'
+    WHEN 'ARDEIDAE' THEN 'RIVER'
+    WHEN 'PODICIPEDIDAE' THEN 'LAKE'
+    WHEN 'ANATIDAE' THEN 'LAKE'
+    WHEN 'RALLIDAE' THEN 'LAKE'
+    WHEN 'LARIDAE' THEN 'LAKE'
+    WHEN 'PHALACROCORACIDAE' THEN 'LAKE'
+    WHEN 'MUSCICAPIDAE' THEN 'SHRUB'
+    WHEN 'PHYLLOSCOPIDAE' THEN 'SHRUB'
+    WHEN 'LEIOTHRICHIDAE' THEN 'SHRUB'
+    WHEN 'TIMALIIDAE' THEN 'SHRUB'
+    WHEN 'PARIDAE' THEN 'SHRUB'
+    WHEN 'ZOSTEROPIDAE' THEN 'SHRUB'
+    WHEN 'LANIIDAE' THEN 'SHRUB'
+    WHEN 'EMBERIZIDAE' THEN 'SHRUB'
+    WHEN 'ALAUDIDAE' THEN 'PLATEAU'
+    WHEN 'PRUNELLIDAE' THEN 'PLATEAU'
+    WHEN 'PHASIANIDAE' THEN 'PLATEAU'
+    WHEN 'PROCELLARIIDAE' THEN 'ISLAND'
+    WHEN 'LARIDAE' THEN 'ISLAND'
+  END
+);
+
+-- 鹟科 / 柳莺科归森林而非灌丛
+DELETE sh FROM bird_species_habitat sh
+JOIN bird_species s ON s.id = sh.species_id
+JOIN bird_family f ON f.id = s.family_id
+JOIN bird_habitat h ON h.id = sh.habitat_id
+WHERE h.code = 'SHRUB' AND f.code IN ('MUSCICAPIDAE', 'PHYLLOSCOPIDAE');
+
+INSERT IGNORE INTO bird_species_habitat (species_id, habitat_id)
+SELECT s.id, h.id FROM bird_species s
+JOIN bird_family f ON f.id = s.family_id
+JOIN bird_habitat h ON h.code = 'FOREST'
+WHERE f.code IN ('MUSCICAPIDAE', 'PHYLLOSCOPIDAE', 'LEIOTHRICHIDAE', 'TIMALIIDAE', 'PARIDAE');
+
+INSERT IGNORE INTO bird_species_habitat (species_id, habitat_id)
+SELECT s.id, h.id FROM bird_species s
+JOIN bird_family f ON f.id = s.family_id
+JOIN bird_habitat h ON h.code = 'SHRUB'
+WHERE f.code = 'PRUNELLIDAE';
+
+INSERT IGNORE INTO bird_species_habitat (species_id, habitat_id)
+SELECT s.id, h.id FROM bird_species s
+JOIN bird_family f ON f.id = s.family_id
+JOIN bird_habitat h ON h.code = 'DESERT'
+WHERE f.code = 'ALAUDIDAE';

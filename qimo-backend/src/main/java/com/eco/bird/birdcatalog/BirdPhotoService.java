@@ -71,8 +71,8 @@ public class BirdPhotoService {
                 """ + where, parameters, Long.class);
         long total = totalValue == null ? 0 : totalValue;
         List<BirdPhotoItem> items = jdbc.query("""
-                SELECT p.*, s.common_name,
-                       COALESCE(NULLIF(u.nickname, ''), u.username, p.photographer)
+                SELECT p.*, s.common_name, s.slug AS species_slug,
+                       COALESCE(NULLIF(p.photographer, ''), NULLIF(u.nickname, ''), u.username)
                          AS photographer_name
                 FROM bird_photo p
                 JOIN bird_species s ON s.id = p.species_id
@@ -85,6 +85,68 @@ public class BirdPhotoService {
         return new BirdPhotoPage(
                 items, total, safePage, safeSize,
                 (long) safePage * safeSize < total);
+    }
+
+    /**
+     * 当前用户在某个物种下上传过的照片，包含待审核与未通过，
+     * 用于"上传后还能改"：投稿人自己能看到并编辑/撤回。
+     */
+    /**
+     * 后台审核台：管理员改任意照片的说明与署名，不需要知道物种 id。
+     */
+    @Transactional
+    public BirdPhotoItem updateMetaAsManager(
+            Long photoId,
+            String caption,
+            String photographer) {
+        List<Integer> species = jdbc.queryForList(
+                "SELECT species_id FROM bird_photo WHERE id = :id",
+                new MapSqlParameterSource().addValue("id", photoId),
+                Integer.class);
+        if (species.isEmpty()) {
+            throw new IllegalArgumentException("照片不存在");
+        }
+        return updateMeta(photoId, species.get(0), null, true, caption, photographer);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BirdPhotoItem> mineAll(Integer userId, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 200));
+        return jdbc.query("""
+                SELECT p.*, s.common_name, s.slug AS species_slug,
+                       COALESCE(NULLIF(p.photographer, ''), NULLIF(u.nickname, ''), u.username)
+                         AS photographer_name
+                FROM bird_photo p
+                JOIN bird_species s ON s.id = p.species_id
+                LEFT JOIN users u ON u.id = p.uploaded_by
+                WHERE p.uploaded_by = :userId
+                ORDER BY p.created_at DESC, p.id DESC
+                LIMIT :limit
+                """,
+                new MapSqlParameterSource()
+                        .addValue("userId", userId)
+                        .addValue("limit", safeLimit),
+                this::mapPhoto);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BirdPhotoItem> mine(Integer speciesId, Integer userId) {
+        requireSpecies(speciesId);
+        return jdbc.query("""
+                SELECT p.*, s.common_name, s.slug AS species_slug,
+                       COALESCE(NULLIF(p.photographer, ''), NULLIF(u.nickname, ''), u.username)
+                         AS photographer_name
+                FROM bird_photo p
+                JOIN bird_species s ON s.id = p.species_id
+                LEFT JOIN users u ON u.id = p.uploaded_by
+                WHERE p.species_id = :speciesId AND p.uploaded_by = :userId
+                ORDER BY p.created_at DESC, p.id DESC
+                LIMIT 60
+                """,
+                new MapSqlParameterSource()
+                        .addValue("speciesId", speciesId)
+                        .addValue("userId", userId),
+                this::mapPhoto);
     }
 
     @Transactional(readOnly = true)
@@ -111,8 +173,8 @@ public class BirdPhotoService {
         jdbc.query("""
                 SELECT ranked.*
                 FROM (
-                  SELECT p.*, s.common_name,
-                         COALESCE(NULLIF(u.nickname, ''), u.username, p.photographer)
+                  SELECT p.*, s.common_name, s.slug AS species_slug,
+                         COALESCE(NULLIF(p.photographer, ''), NULLIF(u.nickname, ''), u.username)
                            AS photographer_name,
                          ROW_NUMBER() OVER (
                            PARTITION BY p.species_id
@@ -311,7 +373,46 @@ public class BirdPhotoService {
     }
 
     /** 管理端按照片 ID 删除，不限定物种。 */
+    /**
+     * 修改照片说明与摄影者。只有上传者本人或具备图集管理权限的人可以改。
+     * 不改图片本身——换图请删除后重新上传（媒体文件是内容寻址存储）。
+     */
     @Transactional
+    public BirdPhotoItem updateMeta(
+            Long photoId,
+            Integer speciesId,
+            Integer userId,
+            boolean manager,
+            String caption,
+            String photographer) {
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("id", photoId)
+                .addValue("speciesId", speciesId)
+                .addValue("caption", shorten(caption, 300))
+                .addValue("photographer", shorten(photographer, 80));
+        List<Integer> owners = jdbc.query("""
+                SELECT uploaded_by FROM bird_photo
+                WHERE id = :id AND species_id = :speciesId
+                """, params,
+                (rs, rowNum) -> {
+                    Object uploader = rs.getObject("uploaded_by");
+                    return uploader == null ? null : ((Number) uploader).intValue();
+                });
+        if (owners.isEmpty()) {
+            throw new IllegalArgumentException("照片不存在或不属于该物种");
+        }
+        Integer owner = owners.get(0);
+        if (!manager && (owner == null || !owner.equals(userId))) {
+            throw new IllegalArgumentException("只能修改自己上传的照片");
+        }
+        jdbc.update("""
+                UPDATE bird_photo
+                SET caption = :caption, photographer = :photographer
+                WHERE id = :id AND species_id = :speciesId
+                """, params);
+        return findById(photoId);
+    }
+
     public boolean delete(Long photoId, Integer userId, boolean manager) {
         return delete(photoId, null, userId, manager);
     }
@@ -385,8 +486,8 @@ public class BirdPhotoService {
                 """, parameters, Long.class);
         long total = totalValue == null ? 0 : totalValue;
         List<BirdPhotoItem> items = jdbc.query("""
-                SELECT p.*, s.common_name,
-                       COALESCE(NULLIF(u.nickname, ''), u.username, p.photographer)
+                SELECT p.*, s.common_name, s.slug AS species_slug,
+                       COALESCE(NULLIF(p.photographer, ''), NULLIF(u.nickname, ''), u.username)
                          AS photographer_name
                 FROM bird_photo p
                 JOIN bird_species s ON s.id = p.species_id
@@ -447,8 +548,8 @@ public class BirdPhotoService {
 
     private BirdPhotoItem findById(Long id) {
         List<BirdPhotoItem> rows = jdbc.query("""
-                SELECT p.*, s.common_name,
-                       COALESCE(NULLIF(u.nickname, ''), u.username, p.photographer)
+                SELECT p.*, s.common_name, s.slug AS species_slug,
+                       COALESCE(NULLIF(p.photographer, ''), NULLIF(u.nickname, ''), u.username)
                          AS photographer_name
                 FROM bird_photo p
                 JOIN bird_species s ON s.id = p.species_id
@@ -493,6 +594,7 @@ public class BirdPhotoService {
                 rs.getLong("id"),
                 rs.getInt("species_id"),
                 rs.getString("common_name"),
+                rs.getString("species_slug"),
                 rs.getString("image_url"),
                 blankFallback(rs.getString("thumbnail_url"), rs.getString("image_url")),
                 rs.getString("caption"),
@@ -504,7 +606,10 @@ public class BirdPhotoService {
                 rs.getBoolean("is_cover"),
                 rs.getTimestamp("created_at") == null
                         ? ""
-                        : rs.getTimestamp("created_at").toLocalDateTime().toString());
+                        : rs.getTimestamp("created_at").toLocalDateTime().toString(),
+                rs.getObject("uploaded_by") == null
+                        ? null
+                        : ((Number) rs.getObject("uploaded_by")).intValue());
     }
 
     private BirdItem withPhotos(

@@ -1,0 +1,49 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::                (v3.2.5)
+
+2026-12-11T17:34:53.697+08:00  INFO 14388 --- [           main] com.eco.bird.qidong                      : Starting qidong using Java 17 with PID 14388 (D:\aibirds\aibirds\qimo-backend\target\classes started by Y7 in D:\aibirds\aibirds\qimo-backend)
+2026-12-11T17:34:53.699+08:00  INFO 14388 --- [           main] com.eco.bird.qidong                      : The following 1 profile is active: "local"
+2026-12-11T17:34:54.508+08:00  INFO 14388 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8085 (http)
+2026-12-11T17:34:54.520+08:00  INFO 14388 --- [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-11T17:34:54.520+08:00  INFO 14388 --- [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-12-11T17:34:54.574+08:00  INFO 14388 --- [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-12-11T17:34:54.574+08:00  INFO 14388 --- [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 842 ms
+ _ _   |_  _ _|_. ___ _ |    _ 
+| | |\/|_)(_| | |_\  |_)||_|_\ 
+     /               |         
+                        3.5.5 
+2026-12-11T17:34:54.843+08:00  INFO 14388 --- [           main] o.s.boot.web.servlet.RegistrationBean    : Filter rbacAuthenticationFilterRegistration was not registered (disabled)
+2026-12-11T17:34:55.302+08:00  INFO 14388 --- [           main] o.s.s.web.DefaultSecurityFilterChain     : Will secure any request with [org.springframework.security.web.session.DisableEncodeUrlFilter@55296b50, org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter@60591e1b, org.springframework.security.web.context.SecurityContextHolderFilter@4652c74d, org.springframework.security.web.header.HeaderWriterFilter@58d4238e, org.springframework.web.filter.CorsFilter@29c53c4f, org.springframework.security.web.authentication.logout.LogoutFilter@175c5c3a, com.eco.bird.security.RbacAuthenticationFilter@4de79b7d, org.springframework.security.web.savedrequest.RequestCacheAwareFilter@5ea7bc4, org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter@39d77de9, org.springframework.security.web.authentication.AnonymousAuthenticationFilter@3009eed7, org.springframework.security.web.session.SessionManagementFilter@36478bce, org.springframework.security.web.access.ExceptionTranslationFilter@1eeb5818, org.springframework.security.web.access.intercept.AuthorizationFilter@2d130ac4]
+2026-12-11T17:34:55.441+08:00  INFO 14388 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8085 (http) with context path ''
+2026-12-11T17:34:55.452+08:00  INFO 14388 --- [           main] com.eco.bird.qidong                      : Started qidong in 1.98 seconds (process running for 2.191)
+2026-12-11T17:34:55.454+08:00  INFO 14388 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-11T17:34:55.548+08:00  INFO 14388 --- [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@30cafd13
+2026-12-11T17:34:55.549+08:00  INFO 14388 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-11T17:34:55.592+08:00  INFO 14388 --- [           main] c.e.b.auth.config.AuthSchemaInitializer  : Authentication schema is ready
+2026-12-11T17:34:55.592+08:00  INFO 14388 --- [           main] c.e.b.b.BirdCatalogSchemaInitializer     : Bird catalog already populated, seed script skipped
+2026-12-11T17:34:55.671+08:00  INFO 14388 --- [           main] c.e.b.rbac.config.RbacSchemaInitializer  : RBAC schema and baseline data are ready
+2026-12-11T17:34:55.786+08:00  INFO 14388 --- [nio-8085-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-11T17:34:55.786+08:00  INFO 14388 --- [nio-8085-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-11T17:34:55.787+08:00  INFO 14388 --- [nio-8085-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
+2026-12-11T17:34:55.792+08:00  INFO 14388 --- [           main] c.e.b.b.BirdPhotoSchemaInitializer       : Bird photo gallery schema is ready
+2026-12-11T17:34:55.800+08:00  INFO 14388 --- [           main] c.e.bird.ai.AiCatalogSchemaInitializer   : AI class catalog schema is ready
+============================================================
+  羽翼守望者 后端已启动（仅提供 API，不再伺服任何页面）
+  接口基址 : http://localhost:8080/api
+  健康检查 : http://localhost:8080/api/health
+  前端工程 : 与本仓库同级的 qimo-frontend（npm run dev，默认 127.0.0.1:5173）
+============================================================
+
+[ERROR] Failed to execute goal org.springframework.boot:spring-boot-maven-plugin:3.2.5:run (default-cli) on project bird-watcher: Process terminated with exit code: -1 -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoExecutionException

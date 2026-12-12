@@ -18,6 +18,7 @@ public class SocialService {
     private final FavoriteMapper favoriteMapper;
     private final CommentMapper commentMapper;
     private final DiaryMapper diaryMapper;
+    private final DiaryCommentMapper diaryCommentMapper;
     private final AchievementMapper achievementMapper;
     private final UserMapper userMapper;
     private final ObservationService observationService;
@@ -64,6 +65,7 @@ public class SocialService {
             CommentDTO dto = new CommentDTO();
             dto.setId(c.getId());
             dto.setContent(c.getContent());
+            dto.setImageUrl(c.getImageUrl());
             dto.setCreatedAt(c.getCreatedAt());
             User user = userMapper.selectById(c.getUserId());
             if (user != null) {
@@ -75,11 +77,62 @@ public class SocialService {
         return result;
     }
 
+    public List<Comment> listCommentsByUser(Integer userId, int limit) {
+        QueryWrapper<Comment> wrapper = new QueryWrapper<>();
+        wrapper.eq("user_id", userId).orderByDesc("created_at").last("LIMIT " + Math.max(1, Math.min(limit, 300)));
+        return commentMapper.selectList(wrapper);
+    }
+
+    public Comment getComment(Integer id) {
+        return id == null ? null : commentMapper.selectById(id);
+    }
+
+    public boolean updateComment(Integer id, String content) {
+        Comment row = new Comment();
+        row.setId(id);
+        row.setContent(content);
+        return commentMapper.updateById(row) > 0;
+    }
+
+    public boolean deleteComment(Integer id) {
+        return commentMapper.deleteById(id) > 0;
+    }
+
+    public List<DiaryComment> listDiaryCommentsByUser(Integer userId, int limit) {
+        QueryWrapper<DiaryComment> wrapper = new QueryWrapper<>();
+        wrapper.eq("user_id", userId).orderByDesc("created_at").last("LIMIT " + Math.max(1, Math.min(limit, 300)));
+        return diaryCommentMapper.selectList(wrapper);
+    }
+
+    public DiaryComment getDiaryComment(Integer id) {
+        return id == null ? null : diaryCommentMapper.selectById(id);
+    }
+
+    public boolean updateDiaryComment(Integer id, String content) {
+        DiaryComment row = new DiaryComment();
+        row.setId(id);
+        row.setContent(content);
+        return diaryCommentMapper.updateById(row) > 0;
+    }
+
+    /** 删主楼时把楼中楼一起删掉，避免留下孤儿评论。 */
+    public boolean deleteDiaryComment(Integer id) {
+        QueryWrapper<DiaryComment> children = new QueryWrapper<>();
+        children.eq("parent_id", id);
+        diaryCommentMapper.delete(children);
+        return diaryCommentMapper.deleteById(id) > 0;
+    }
+
     public boolean addComment(Integer userId, String birdName, String content) {
+        return addComment(userId, birdName, content, null);
+    }
+
+    public boolean addComment(Integer userId, String birdName, String content, String imageUrl) {
         Comment comment = new Comment();
         comment.setUserId(userId);
         comment.setBirdName(birdName);
         comment.setContent(content);
+        comment.setImageUrl(imageUrl);
         return commentMapper.insert(comment) > 0;
     }
 
@@ -92,6 +145,99 @@ public class SocialService {
         diary.setLocation(location);
         diary.setBirdName(birdName);
         return diaryMapper.insert(diary) > 0;
+    }
+
+    public List<DiaryCommentDTO> getDiaryComments(int diaryId, Integer viewerId) {
+        QueryWrapper<DiaryComment> wrapper = new QueryWrapper<>();
+        wrapper.eq("diary_id", diaryId).orderByAsc("created_at");
+        List<DiaryComment> rows = diaryCommentMapper.selectList(wrapper);
+        Map<Integer, DiaryCommentDTO> index = new LinkedHashMap<>();
+        List<DiaryCommentDTO> roots = new ArrayList<>();
+        Map<Integer, String> names = new HashMap<>();
+        for (DiaryComment row : rows) {
+            DiaryCommentDTO dto = new DiaryCommentDTO();
+            dto.setId(row.getId());
+            dto.setDiaryId(row.getDiaryId());
+            dto.setParentId(row.getParentId());
+            dto.setContent(row.getContent());
+            dto.setImageUrl(row.getImageUrl());
+            dto.setCreatedAt(row.getCreatedAt());
+            dto.setUserId(row.getUserId());
+            dto.setMine(viewerId != null && viewerId.equals(row.getUserId()));
+            User author = userMapper.selectById(row.getUserId());
+            if (author != null) {
+                dto.setUsername(author.getUsername());
+                dto.setNickname(author.getNickname());
+                names.put(row.getId(), displayName(author));
+            }
+            index.put(row.getId(), dto);
+        }
+        for (DiaryComment row : rows) {
+            DiaryCommentDTO dto = index.get(row.getId());
+            DiaryCommentDTO parent = row.getParentId() == null ? null : index.get(row.getParentId());
+            if (parent == null) {
+                roots.add(dto);
+            } else {
+                dto.setReplyToName(names.get(row.getParentId()));
+                parent.getChildren().add(dto);
+            }
+        }
+        return roots;
+    }
+
+    public boolean addDiaryComment(Integer userId, int diaryId, String content, Integer parentId) {
+        return addDiaryComment(userId, diaryId, content, parentId, null);
+    }
+
+    public boolean addDiaryComment(Integer userId, int diaryId, String content, Integer parentId,
+                                   String imageUrl) {
+        DiaryComment row = new DiaryComment();
+        row.setDiaryId(diaryId);
+        row.setUserId(userId);
+        row.setParentId(parentId);
+        row.setContent(content);
+        row.setImageUrl(imageUrl);
+        return diaryCommentMapper.insert(row) > 0;
+    }
+
+    public int countDiaryComments(int diaryId) {
+        QueryWrapper<DiaryComment> wrapper = new QueryWrapper<>();
+        wrapper.eq("diary_id", diaryId);
+        return diaryCommentMapper.selectCount(wrapper).intValue();
+    }
+
+    private String displayName(User user) {
+        if (user == null) return "同行者";
+        if (user.getNickname() != null && !user.getNickname().isBlank()) return user.getNickname();
+        return user.getUsername();
+    }
+
+    public Page<DiaryListDTO> getMyDiaries(Integer userId, int page, int limit) {
+        Page<Diary> pageParam = new Page<>(page, limit);
+        QueryWrapper<Diary> wrapper = new QueryWrapper<>();
+        wrapper.eq("user_id", userId).orderByDesc("created_at");
+        Page<Diary> diaryPage = diaryMapper.selectPage(pageParam, wrapper);
+        Page<DiaryListDTO> result = new Page<>(page, limit);
+        List<DiaryListDTO> list = new ArrayList<>();
+        User user = userMapper.selectById(userId);
+        for (Diary d : diaryPage.getRecords()) {
+            DiaryListDTO dto = new DiaryListDTO();
+            dto.setId(d.getId());
+            dto.setTitle(d.getTitle());
+            dto.setContent(d.getContent());
+            dto.setLocation(d.getLocation());
+            dto.setBirdName(d.getBirdName());
+            dto.setCreatedAt(d.getCreatedAt());
+            if (user != null) {
+                dto.setUsername(user.getUsername());
+                dto.setNickname(user.getNickname());
+            }
+            dto.setCommentCount(countDiaryComments(d.getId()));
+            list.add(dto);
+        }
+        result.setRecords(list);
+        result.setTotal(diaryPage.getTotal());
+        return result;
     }
 
     public Page<DiaryListDTO> getDiaries(int page, int limit) {
@@ -114,6 +260,7 @@ public class SocialService {
                 dto.setUsername(user.getUsername());
                 dto.setNickname(user.getNickname());
             }
+            dto.setCommentCount(countDiaryComments(d.getId()));
             list.add(dto);
         }
         result.setRecords(list);

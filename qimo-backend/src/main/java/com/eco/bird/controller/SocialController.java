@@ -1,11 +1,14 @@
 package com.eco.bird.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.eco.bird.dto.DiaryCommentDTO;
 import com.eco.bird.dto.DiaryListDTO;
 import com.eco.bird.dto.ObservationDTO;
 import com.eco.bird.dto.ObservationSessionDTO;
 import com.eco.bird.entity.Diary;
 import com.eco.bird.entity.Favorite;
+import com.eco.bird.media.MediaStorageService;
+import com.eco.bird.media.StoredImage;
 import com.eco.bird.security.CurrentUserProvider;
 import com.eco.bird.service.ObservationService;
 import com.eco.bird.service.SocialService;
@@ -14,6 +17,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -28,9 +32,188 @@ public class SocialController {
     private final SocialService socialService;
     private final ObservationService observationService;
     private final CurrentUserProvider currentUserProvider;
+    private final MediaStorageService mediaStorageService;
 
     private Integer userId(Authentication authentication) {
         return authentication == null ? null : currentUserProvider.requireUserId(authentication);
+    }
+
+    /**
+     * 评论配图：只接受本站上传目录下的相对地址，避免被塞进外链。
+     */
+    private String normalizeImageUrl(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        String url = raw.toString().trim();
+        if (url.isEmpty()) {
+            return null;
+        }
+        if (url.length() > 255 || !url.startsWith("/uploads/")) {
+            throw new IllegalArgumentException("图片地址不正确");
+        }
+        return url;
+    }
+
+    /** 评论里带一张配图：先上传拿到地址，再随评论提交。 */
+    @PostMapping("/comment-image")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, Object>> uploadCommentImage(
+            @RequestParam("file") MultipartFile file) {
+        try {
+            StoredImage stored = mediaStorageService.storeOriginal("comments", file);
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "url", stored.imageUrl(),
+                    "thumbUrl", stored.thumbnailUrl(),
+                    "width", stored.width(),
+                    "height", stored.height()));
+        } catch (IllegalArgumentException error) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", error.getMessage()));
+        }
+    }
+
+    /** 管理员 / 超管 / 带 social.comment.manage 的人可以管理别人的评论。 */
+    private boolean canModerate(Authentication authentication) {
+        if (authentication == null) {
+            return false;
+        }
+        try {
+            var principal = currentUserProvider.require(authentication);
+            boolean roleOk = principal.roles() != null
+                    && principal.roles().stream()
+                    .anyMatch(role -> "ADMIN".equals(role) || "SUPER_ADMIN".equals(role));
+            return roleOk || (principal.permissions() != null
+                    && principal.permissions().contains("social.comment.manage"));
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    private String cleanComment(String raw) {
+        String content = raw == null ? "" : raw.trim();
+        if (content.isEmpty()) {
+            throw new IllegalArgumentException("说点什么再发吧");
+        }
+        if (content.length() > 500) {
+            throw new IllegalArgumentException("评论不超过 500 字");
+        }
+        return content;
+    }
+
+    /** 个人中心「我的评论」：按模块分组，鸟类图鉴 + 社区日记。 */
+    @GetMapping("/my-comments")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, Object>> myComments(Authentication authentication) {
+        Integer userId = userId(authentication);
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
+        }
+        List<Map<String, Object>> birds = new ArrayList<>();
+        for (var row : socialService.listCommentsByUser(userId, 200)) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", row.getId());
+            item.put("birdName", row.getBirdName());
+            item.put("content", row.getContent());
+            item.put("imageUrl", row.getImageUrl());
+            item.put("createdAt", row.getCreatedAt());
+            birds.add(item);
+        }
+        List<Map<String, Object>> diaries = new ArrayList<>();
+        for (var row : socialService.listDiaryCommentsByUser(userId, 200)) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", row.getId());
+            item.put("diaryId", row.getDiaryId());
+            item.put("parentId", row.getParentId());
+            item.put("content", row.getContent());
+            item.put("imageUrl", row.getImageUrl());
+            item.put("createdAt", row.getCreatedAt());
+            var diary = socialService.getDiaryById(row.getDiaryId());
+            item.put("diaryTitle", diary == null ? "已删除的日记" : diary.getTitle());
+            diaries.add(item);
+        }
+        return ResponseEntity.ok(Map.of("success", true, "birds", birds, "diaries", diaries));
+    }
+
+    @PutMapping("/comment/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, Object>> editComment(
+            @PathVariable Integer id,
+            @RequestBody Map<String, Object> body,
+            Authentication authentication) {
+        Integer userId = userId(authentication);
+        var row = socialService.getComment(id);
+        if (row == null) {
+            return ResponseEntity.status(404).body(Map.of("success", false, "message", "评论不存在"));
+        }
+        if (!userId.equals(row.getUserId()) && !canModerate(authentication)) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "只能修改自己的评论"));
+        }
+        String content;
+        try {
+            content = cleanComment(body.get("content") == null ? null : body.get("content").toString());
+        } catch (IllegalArgumentException error) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", error.getMessage()));
+        }
+        socialService.updateComment(id, content);
+        return ResponseEntity.ok(Map.of("success", true, "message", "评论已更新"));
+    }
+
+    @DeleteMapping("/comment/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, Object>> removeComment(
+            @PathVariable Integer id, Authentication authentication) {
+        Integer userId = userId(authentication);
+        var row = socialService.getComment(id);
+        if (row == null) {
+            return ResponseEntity.status(404).body(Map.of("success", false, "message", "评论不存在"));
+        }
+        if (!userId.equals(row.getUserId()) && !canModerate(authentication)) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "只能删除自己的评论"));
+        }
+        socialService.deleteComment(id);
+        return ResponseEntity.ok(Map.of("success", true, "message", "评论已删除"));
+    }
+
+    @PutMapping("/diary/comment/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, Object>> editDiaryComment(
+            @PathVariable Integer id,
+            @RequestBody Map<String, Object> body,
+            Authentication authentication) {
+        Integer userId = userId(authentication);
+        var row = socialService.getDiaryComment(id);
+        if (row == null) {
+            return ResponseEntity.status(404).body(Map.of("success", false, "message", "评论不存在"));
+        }
+        if (!userId.equals(row.getUserId()) && !canModerate(authentication)) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "只能修改自己的评论"));
+        }
+        String content;
+        try {
+            content = cleanComment(body.get("content") == null ? null : body.get("content").toString());
+        } catch (IllegalArgumentException error) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", error.getMessage()));
+        }
+        socialService.updateDiaryComment(id, content);
+        return ResponseEntity.ok(Map.of("success", true, "message", "评论已更新"));
+    }
+
+    @DeleteMapping("/diary/comment/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, Object>> removeDiaryComment(
+            @PathVariable Integer id, Authentication authentication) {
+        Integer userId = userId(authentication);
+        var row = socialService.getDiaryComment(id);
+        if (row == null) {
+            return ResponseEntity.status(404).body(Map.of("success", false, "message", "评论不存在"));
+        }
+        if (!userId.equals(row.getUserId()) && !canModerate(authentication)) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "只能删除自己的评论"));
+        }
+        socialService.deleteDiaryComment(id);
+        return ResponseEntity.ok(Map.of("success", true, "message", "评论已删除"));
     }
 
     // ========== 观察记录 ==========
@@ -286,13 +469,20 @@ public class SocialController {
         }
         String birdName = body.get("birdName");
         String content = body.get("content");
+        String imageUrl;
+        try {
+            imageUrl = normalizeImageUrl(body.get("imageUrl"));
+        } catch (IllegalArgumentException error) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", error.getMessage()));
+        }
         if (birdName == null || content == null || content.trim().isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "内容不能为空"));
         }
         if (content.length() > 500) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "评论不超过500字"));
         }
-        socialService.addComment(userId, birdName, content.trim());
+        socialService.addComment(userId, birdName, content.trim(), imageUrl);
         return ResponseEntity.ok(Map.of("success", true, "message", "评论已发布"));
     }
 
@@ -326,6 +516,25 @@ public class SocialController {
         ));
     }
 
+    @GetMapping("/my-diaries")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, Object>> myDiaries(
+            @RequestParam(defaultValue = "1") int page,
+            Authentication authentication) {
+        Integer userId = userId(authentication);
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
+        }
+        Page<DiaryListDTO> diaryPage = socialService.getMyDiaries(userId, page, 10);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "diaries", diaryPage.getRecords(),
+                "total", diaryPage.getTotal(),
+                "page", page,
+                "totalPages", diaryPage.getPages()
+        ));
+    }
+
     @GetMapping("/diary/{id}")
     public ResponseEntity<Map<String, Object>> diary(@PathVariable Integer id) {
         Diary d = socialService.getDiaryById(id);
@@ -333,6 +542,64 @@ public class SocialController {
             return ResponseEntity.status(404).body(Map.of("success", false));
         }
         return ResponseEntity.ok(Map.of("success", true, "diary", d));
+    }
+
+    // ========== 日记评论（贴吧式讨论） ==========
+    @GetMapping("/diary/{id}/comments")
+    public ResponseEntity<Map<String, Object>> diaryComments(@PathVariable Integer id, Authentication authentication) {
+        if (socialService.getDiaryById(id) == null) {
+            return ResponseEntity.status(404).body(Map.of("success", false, "message", "日记不存在"));
+        }
+        Integer viewerId = userId(authentication);
+        List<DiaryCommentDTO> comments = socialService.getDiaryComments(id, viewerId);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "comments", comments,
+                "total", socialService.countDiaryComments(id)
+        ));
+    }
+
+    @PostMapping("/diary/{id}/comment")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, Object>> addDiaryComment(
+            @PathVariable Integer id,
+            @RequestBody Map<String, Object> body,
+            Authentication authentication) {
+        Integer userId = userId(authentication);
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("success", false, "message", "请先登录"));
+        }
+        if (socialService.getDiaryById(id) == null) {
+            return ResponseEntity.status(404).body(Map.of("success", false, "message", "日记不存在"));
+        }
+        Object raw = body.get("content");
+        String content = raw == null ? "" : raw.toString().trim();
+        if (content.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "说点什么再发吧"));
+        }
+        if (content.length() > 500) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "评论不超过 500 字"));
+        }
+        Integer parentId = null;
+        Object rawParent = body.get("parentId");
+        if (rawParent instanceof Number number) {
+            parentId = number.intValue();
+        } else if (rawParent != null && !rawParent.toString().isBlank()) {
+            try {
+                parentId = Integer.parseInt(rawParent.toString().trim());
+            } catch (NumberFormatException ignored) {
+                parentId = null;
+            }
+        }
+        String imageUrl;
+        try {
+            imageUrl = normalizeImageUrl(body.get("imageUrl"));
+        } catch (IllegalArgumentException error) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("success", false, "message", error.getMessage()));
+        }
+        socialService.addDiaryComment(userId, id, content, parentId, imageUrl);
+        return ResponseEntity.ok(Map.of("success", true, "message", parentId == null ? "已发表评论" : "已回复"));
     }
 
     // ========== 排行榜 ==========

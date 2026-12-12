@@ -1,0 +1,35 @@
+/* ============================================================
+   自动生成：把各页面 scoped 样式里的漫画变量替换成新皮肤
+   来源：src*.vue 的 <style> 块中引用 --comic-* 的声明
+   重新生成：python 脚本见 docs/，勿手改
+   ============================================================ */
+
+body .today-bar{ border-bottom:1px solid var(--line-soft);background:var(--comic-cream) }
+body .today-season{ margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:var(--comic-sun);color:var(--comic-ink);font-weight:700;font-size:11px;box-shadow:var(--shadow-card) }
+body .home-head h1{ margin:10px 0 6px;font-size:clamp(28px, 3.4vw, 40px);line-height:1.15;color:var(--comic-ink);text-shadow:none }
+body .sticker{ display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--comic-sun);color:var(--comic-ink);font-size:10px;font-weight:900;letter-spacing:.12em;box-shadow:var(--shadow-card);transform:rotate(-1deg) }
+body .home-error{ margin:0 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;color:#a3341f;font-size:12px;background:#fff4f1 }
+body .habitat-card{ position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--shadow-card);overflow:hidden;text-decoration:none;color:inherit;transition:transform .16s cubic-bezier(.22, 1, .36, 1), box-shadow .16s cubic-bezier(.22, 1, .36, 1) }
+body .habitat-card:hover{ transform:translate(-2px, -2px);box-shadow:var(--shadow-card) }
+body .habitat-card:active{ transform:translate(2px, 2px);box-shadow:var(--shadow-card) }
+body .habitat-photo{ position:relative;display:block;height:132px;background-size:cover;background-position:center;border-bottom:1px solid var(--line-soft) }
+body .habitat-badge{ position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:11px;font-weight:800;box-shadow:var(--shadow-card) }
+body .habitat-go{ position:absolute;top:12px;right:12px;display:grid;place-items:center;width:26px;height:26px;border:1px solid var(--line);border-radius:50%;background:var(--surface);box-shadow:var(--shadow-card) }
+body .band-head{ display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line-soft);margin-bottom:16px }
+body .band-head h2{ display:flex;align-items:center;gap:9px;margin:0;font-size:18px;color:var(--comic-ink);text-shadow:none }
+body .band-empty{ margin:0;padding:22px;border:1px solid var(--line);border-radius:14px;text-align:center;font-size:12px;color:var(--muted, #647c70) }
+body .local-chip{ display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--comic-ink);text-decoration:none;font-size:12px;box-shadow:var(--shadow-card);transition:transform .14s ease, box-shadow .14s ease, background .14s ease }
+body .local-chip:hover{ transform:translate(-1px, -1px);box-shadow:var(--shadow-card);background:var(--comic-cream) }
+body .diary-card{ display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-card) }
+body .diary-avatar{ display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;background:var(--comic-leaf);font-size:12px;font-weight:900 }
+body .quiz-band{ display:grid;grid-template-columns:200px minmax(0, 1fr);gap:18px;margin-top:30px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--shadow-card) }
+body .quiz-photo{ position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--comic-sky);aspect-ratio:4 / 3 }
+body .quiz-tag{ position:absolute;left:8px;top:8px;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--comic-sun);font-size:10px;font-weight:900 }
+body .quiz-options button{ display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--comic-ink);font-size:13px;font-weight:700;box-shadow:var(--shadow-card);cursor:pointer;transition:transform .14s ease, box-shadow .14s ease }
+body .quiz-options button:not(:disabled):hover{ transform:translate(-1px, -1px);box-shadow:var(--shadow-card) }
+body .quiz-options button:not(:disabled):active{ transform:translate(2px, 2px);box-shadow:var(--shadow-card) }
+body .quiz-next{ padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--comic-cream);font-size:11px;font-weight:800;cursor:pointer;box-shadow:var(--shadow-card) }
+body .side-card{ padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--shadow-card) }
+body .side-cta{ display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:var(--comic-leaf);color:var(--comic-ink);font-size:13px;font-weight:800;text-decoration:none;box-shadow:var(--shadow-card);cursor:pointer;transition:transform .14s ease, box-shadow .14s ease }
+body .side-cta:hover{ transform:translate(-1px, -1px);box-shadow:var(--shadow-card) }
+body .side-cta:active{ transform:translate(2px, 2px);box-shadow:var(--shadow-card) }

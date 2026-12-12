@@ -2,11 +2,14 @@ package com.eco.bird.admincatalog;
 
 import com.eco.bird.ai.BirdAiService;
 import com.eco.bird.ai.AiCatalogService;
+import com.eco.bird.birdcatalog.BirdPhotoItem;
 import com.eco.bird.birdcatalog.BirdPhotoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -124,6 +127,20 @@ public class AdminCatalogController {
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "已设为物种封面"));
+    }
+
+    @PutMapping("/photos/{id}")
+    public ResponseEntity<?> updatePhoto(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body) {
+        BirdPhotoItem photo = birdPhotoService.updateMetaAsManager(
+                id,
+                body == null ? null : body.get("caption"),
+                body == null ? null : body.get("photographer"));
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "照片信息已更新",
+                "photo", photo));
     }
 
     @DeleteMapping("/photos/{id}")

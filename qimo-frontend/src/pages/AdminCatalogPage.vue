@@ -10,6 +10,7 @@ import {
   ImagePlus,
   LoaderCircle,
   MessageCircle,
+  Pencil,
   RefreshCw,
   RotateCcw,
   Search,
@@ -55,6 +56,9 @@ const photoError = ref('')
 const photoActionBusy = ref(null)
 const photoLightboxPhotos = ref([])
 const photoLightboxIndex = ref(0)
+const photoEditTarget = ref(null)
+const photoEditForm = ref({ caption: '', photographer: '' })
+const photoEditSaving = ref(false)
 
 onMounted(() => {
   load()
@@ -250,6 +254,38 @@ function changePhotoPage(nextPage) {
   if (nextPage < 1 || (photoTotalPages.value && nextPage > photoTotalPages.value)) return
   photoPage.value = nextPage
   loadPhotos()
+}
+
+function openPhotoEdit(item) {
+  photoEditTarget.value = item
+  photoEditForm.value = {
+    caption: item.caption || '',
+    photographer: item.photographer || ''
+  }
+}
+
+function closePhotoEdit() {
+  photoEditTarget.value = null
+}
+
+async function savePhotoEdit() {
+  if (!photoEditTarget.value || photoEditSaving.value) return
+  photoEditSaving.value = true
+  error.value = ''
+  notice.value = ''
+  try {
+    const result = await api.put(`/api/admin/catalog/photos/${photoEditTarget.value.id}`, {
+      caption: photoEditForm.value.caption.trim(),
+      photographer: photoEditForm.value.photographer.trim()
+    })
+    await loadPhotos()
+    notice.value = result.message || '照片信息已更新'
+    photoEditTarget.value = null
+  } catch (requestError) {
+    error.value = requestError.message || '照片信息更新失败'
+  } finally {
+    photoEditSaving.value = false
+  }
 }
 
 function openPhotoPreview(item) {
@@ -459,6 +495,7 @@ function openPhotoPreview(item) {
             <button v-if="item.reviewStatus === 'PENDING'" class="button button-small button-outline" type="button" :disabled="Boolean(photoActionBusy)" @click="reviewPhoto(item, 'reject')">驳回</button>
             <button v-if="item.reviewStatus === 'APPROVED' && !item.cover" class="button button-small button-outline" type="button" :disabled="Boolean(photoActionBusy)" @click="reviewPhoto(item, 'cover')">设为封面</button>
             <button v-if="item.reviewStatus === 'APPROVED' && item.cover" class="photo-cover-label">当前封面</button>
+            <button class="button button-small button-outline" type="button" :disabled="Boolean(photoActionBusy)" @click="openPhotoEdit(item)">编辑</button>
             <button class="photo-delete-button" type="button" :disabled="Boolean(photoActionBusy)" aria-label="删除照片" @click="reviewPhoto(item, 'delete')"><Trash2 :size="14" /></button>
           </div>
         </article>
@@ -473,6 +510,30 @@ function openPhotoPreview(item) {
     <p v-if="notice" class="inline-notice">{{ notice }}</p>
     <p v-if="error" class="form-message is-error">{{ error }}</p>
   </section>
+  <div v-if="photoEditTarget" class="photo-edit-mask" @click.self="closePhotoEdit">
+    <form class="photo-edit" @submit.prevent="savePhotoEdit">
+      <header>
+        <h2>编辑照片信息</h2>
+        <button type="button" class="photo-edit-close" aria-label="关闭" @click="closePhotoEdit">×</button>
+      </header>
+      <p class="photo-edit-hint">{{ photoEditTarget.speciesName }} · {{ statusLabel(photoEditTarget.reviewStatus) }}</p>
+      <label>
+        <span>照片说明</span>
+        <input v-model="photoEditForm.caption" type="text" maxlength="300" placeholder="拍到了什么，一句话就好" />
+      </label>
+      <label>
+        <span>摄影者</span>
+        <input v-model="photoEditForm.photographer" type="text" maxlength="80" placeholder="留空则显示账号昵称" />
+      </label>
+      <p class="photo-edit-tip">换图请删除后重新上传；此修改只影响说明与署名。</p>
+      <footer>
+        <button type="button" class="button button-small" @click="closePhotoEdit">取消</button>
+        <button type="submit" class="button button-small button-primary" :disabled="photoEditSaving">
+          {{ photoEditSaving ? '保存中…' : '保存' }}
+        </button>
+      </footer>
+    </form>
+  </div>
   <BirdPhotoLightbox
     v-if="photoLightboxPhotos.length"
     :photos="photoLightboxPhotos"
@@ -569,4 +630,17 @@ function openPhotoPreview(item) {
   .photo-review-thumb { width: 76px; height: 66px; }
   .photo-review-row .ai-review-actions { grid-column: 1 / -1; }
 }
+
+.photo-edit-mask { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(9, 24, 16, .42); }
+.photo-edit { width: min(430px, 100%); padding: 20px; border-radius: 14px; background: #fff; box-shadow: 0 24px 60px rgba(12, 32, 22, .24); }
+.photo-edit header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.photo-edit h2 { margin: 0; color: #263a30; font-size: 16px; }
+.photo-edit-close { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #f1f4f1; color: #5d6f65; font-size: 16px; line-height: 1; cursor: pointer; }
+.photo-edit-hint { margin: 6px 0 14px; color: #849188; font-size: 11px; }
+.photo-edit label { display: block; margin-bottom: 12px; }
+.photo-edit label span { display: block; margin-bottom: 5px; color: #4a5a51; font-size: 11px; font-weight: 600; }
+.photo-edit input { width: 100%; height: 34px; padding: 0 10px; border: 1px solid #d9e2db; border-radius: 8px; font-size: 12px; }
+.photo-edit input:focus { outline: 2px solid rgba(30, 106, 74, .25); border-color: #1e6a4a; }
+.photo-edit-tip { margin: 2px 0 14px; color: #9aa69f; font-size: 10px; }
+.photo-edit footer { display: flex; justify-content: flex-end; gap: 8px; }
 </style>

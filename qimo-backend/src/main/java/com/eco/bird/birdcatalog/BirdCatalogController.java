@@ -10,12 +10,15 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -113,5 +116,50 @@ public class BirdCatalogController {
         return ResponseEntity.ok(Map.of(
                 "success", deleted,
                 "message", deleted ? "照片已删除" : "照片不存在"));
+    }
+    @GetMapping("/{speciesId}/photos/mine")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, Object>> myPhotos(
+            @PathVariable Integer speciesId,
+            Authentication authentication) {
+        Integer userId = currentUserProvider.requireUserId(authentication);
+        List<BirdPhotoItem> photos = birdPhotoService.mine(speciesId, userId);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "photos", photos,
+                "total", photos.size()));
+    }
+
+    @PutMapping("/{speciesId}/photos/{photoId}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, Object>> updatePhoto(
+            @PathVariable Integer speciesId,
+            @PathVariable Long photoId,
+            @RequestBody Map<String, String> body,
+            Authentication authentication) {
+        Integer userId = currentUserProvider.requireUserId(authentication);
+        boolean manager = authentication.getAuthorities().stream()
+                .anyMatch(authority ->
+                        "bird.catalog.manage".equals(authority.getAuthority()));
+        BirdPhotoItem photo = birdPhotoService.updateMeta(
+                photoId,
+                speciesId,
+                userId,
+                manager,
+                body.get("caption"),
+                body.get("photographer"));
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "照片信息已更新",
+                "photo", photo));
+    }
+
+    @GetMapping("/random")
+    public ResponseEntity<Map<String, Object>> random(
+            @RequestParam(name = "count", defaultValue = "48") int count) {
+        List<BirdItem> items = birdCatalogService.randomBirds(count);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "items", items));
     }
 }

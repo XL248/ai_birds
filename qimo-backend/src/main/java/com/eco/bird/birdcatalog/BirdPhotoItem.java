@@ -4,6 +4,7 @@ public record BirdPhotoItem(
         Long id,
         Integer speciesId,
         String speciesName,
+        String speciesSlug,
         String imageUrl,
         String thumbnailUrl,
         String caption,
@@ -13,5 +14,6 @@ public record BirdPhotoItem(
         String observedAt,
         String location,
         boolean cover,
-        String createdAt) {
+        String createdAt,
+        Integer uploadedBy) {
 }

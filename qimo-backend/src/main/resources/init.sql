@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS comments (
   user_id    INT UNSIGNED NOT NULL,
   bird_name  VARCHAR(64)  NOT NULL,
   content    TEXT         NOT NULL,
+  image_url  VARCHAR(255) DEFAULT NULL,
   created_at TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
