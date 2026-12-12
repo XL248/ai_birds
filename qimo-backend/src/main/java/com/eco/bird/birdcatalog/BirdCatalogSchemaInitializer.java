@@ -30,6 +30,7 @@ public class BirdCatalogSchemaInitializer implements ApplicationRunner {
             try {
                 ensureObservationColumns();
                 migrateLegacyCheckins();
+                repairSpeciesImages();
             } catch (Exception exception) {
                 log.warn("Bird catalog column check skipped: {}", exception.getMessage());
             }
@@ -44,9 +45,41 @@ public class BirdCatalogSchemaInitializer implements ApplicationRunner {
                     new EncodedResource(seed, StandardCharsets.UTF_8));
             ensureObservationColumns();
             migrateLegacyCheckins();
+            repairSpeciesImages();
             log.info("Bird catalog seeded successfully");
         } catch (Exception exception) {
             log.warn("Bird catalog initialization skipped: {}", exception.getMessage());
+        }
+    }
+
+    /**
+     * 用图集封面回填物种主图。种子数据里有一批 image_url 为空或指向早期扁平目录
+     * （/image/0031.jpeg、/image/rj_xx.jpg 等）的图片，与实际物种对不上；
+     * 组员已按 slug 建好 public/image/species/&lt;slug&gt;/ 目录并写入 bird_photo，
+     * 这里按「封面优先、其次 sort_order」取第一张回填。
+     *
+     * <p>脚本幂等：修好之后再执行是 0 行受影响，也不会覆盖后台「替换主图」写入的
+     * 自定义 URL，因为那些值既不是空值也不匹配脚本里的老路径规则。</p>
+     */
+    private void repairSpeciesImages() {
+        ClassPathResource patch = new ClassPathResource("db/seed/repair_species_images.sql");
+        if (!patch.exists()) {
+            return;
+        }
+        try (Connection connection = dataSource.getConnection()) {
+            ScriptUtils.executeSqlScript(
+                    connection,
+                    new EncodedResource(patch, StandardCharsets.UTF_8));
+            Integer blank = jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM bird_species WHERE image_url IS NULL OR image_url = ''",
+                    Integer.class);
+            if (blank != null && blank > 0) {
+                log.warn("Bird catalog still has {} species without a cover image", blank);
+            } else {
+                log.info("Bird catalog cover images verified, no empty image_url left");
+            }
+        } catch (Exception exception) {
+            log.warn("Bird catalog cover image repair skipped: {}", exception.getMessage());
         }
     }
 
