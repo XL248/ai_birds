@@ -1,0 +1,145 @@
+{
+ "unknown_threshold": 0.45,
+ "selective_acc": 0.9668,
+ "coverage": 0.9261,
+ "calibrated_on": "validation split",
+ "table": [
+  {
+   "t": 0.3,
+   "coverage": 0.9261,
+   "selective_acc": 0.9668
+  },
+  {
+   "t": 0.325,
+   "coverage": 0.9199,
+   "selective_acc": 0.9702
+  },
+  {
+   "t": 0.35,
+   "coverage": 0.9119,
+   "selective_acc": 0.9734
+  },
+  {
+   "t": 0.375,
+   "coverage": 0.907,
+   "selective_acc": 0.9758
+  },
+  {
+   "t": 0.4,
+   "coverage": 0.9011,
+   "selective_acc": 0.979
+  },
+  {
+   "t": 0.425,
+   "coverage": 0.8976,
+   "selective_acc": 0.9801
+  },
+  {
+   "t": 0.45,
+   "coverage": 0.892,
+   "selective_acc": 0.9814
+  },
+  {
+   "t": 0.475,
+   "coverage": 0.886,
+   "selective_acc": 0.9837
+  },
+  {
+   "t": 0.5,
+   "coverage": 0.8803,
+   "selective_acc": 0.985
+  },
+  {
+   "t": 0.525,
+   "coverage": 0.8749,
+   "selective_acc": 0.9869
+  },
+  {
+   "t": 0.55,
+   "coverage": 0.8701,
+   "selective_acc": 0.9875
+  },
+  {
+   "t": 0.575,
+   "coverage": 0.8655,
+   "selective_acc": 0.9885
+  },
+  {
+   "t": 0.6,
+   "coverage": 0.8599,
+   "selective_acc": 0.9888
+  },
+  {
+   "t": 0.625,
+   "coverage": 0.8524,
+   "selective_acc": 0.9899
+  },
+  {
+   "t": 0.65,
+   "coverage": 0.845,
+   "selective_acc": 0.991
+  },
+  {
+   "t": 0.675,
+   "coverage": 0.8388,
+   "selective_acc": 0.9919
+  },
+  {
+   "t": 0.7,
+   "coverage": 0.8305,
+   "selective_acc": 0.9926
+  },
+  {
+   "t": 0.725,
+   "coverage": 0.8211,
+   "selective_acc": 0.993
+  },
+  {
+   "t": 0.75,
+   "coverage": 0.8118,
+   "selective_acc": 0.9943
+  },
+  {
+   "t": 0.775,
+   "coverage": 0.7979,
+   "selective_acc": 0.9951
+  },
+  {
+   "t": 0.8,
+   "coverage": 0.7781,
+   "selective_acc": 0.996
+  },
+  {
+   "t": 0.825,
+   "coverage": 0.7579,
+   "selective_acc": 0.9968
+  },
+  {
+   "t": 0.85,
+   "coverage": 0.7277,
+   "selective_acc": 0.9974
+  },
+  {
+   "t": 0.875,
+   "coverage": 0.6885,
+   "selective_acc": 0.998
+  },
+  {
+   "t": 0.9,
+   "coverage": 0.633,
+   "selective_acc": 0.9987
+  },
+  {
+   "t": 0.925,
+   "coverage": 0.5471,
+   "selective_acc": 0.9995
+  },
+  {
+   "t": 0.95,
+   "coverage": 0.4161,
+   "selective_acc": 0.9997
+  }
+ ],
+ "previous_unknown_threshold": 0.3,
+ "note": "0.3 是在同源验证集上标定的原值；实测站内图库与非鸟图片的置信度整体偏低，0.3 会把网页截图判成“识别完成”。现改为 0.45，宁可多拒答。行内可用环境变量 BIRDAI_UNKNOWN_THRESHOLD 覆盖。"
+}

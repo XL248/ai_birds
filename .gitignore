@@ -1,0 +1,25 @@
+# 敏感信息与本地凭据（不入库）
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*secret*.properties
+*secret*.json
+
+# 运行时临时文件
+scripts/.ai-pids.json
+**/__pycache__/
+*.pyc
+
+# 模型权重与训练产物（体积过大，不入库）
+ai/serverAI/models/
+ai/serverAI/lora_out/
+*.safetensors
+*.bin
+*.pth
+*.pt
+*.ckpt
+ai/imageAI/runs/
+ai/imageAI/data/raw/
+ai/imageAI/data/splits/

@@ -352,11 +352,15 @@ async function sendImage() {
     form.append('file', file)
     const result = await api.upload('/api/ai/identify', form)
     const overview = describeIdentify(result)
+    const statusText = result?.status === 'ok'
+      ? `${result.latencyMs}ms`
+      : (result?.status === 'multi' ? '多个可能' : '不太确定')
     messages.value.push({
       role: 'assistant',
       text: overview.text,
       candidates: overview.candidates,
-      meta: result?.status === 'ok' ? `识图 · ${result.latencyMs}ms` : `识图 · ${result?.status || 'unknown'}`
+      status: overview.status,
+      meta: `识图 · ${statusText}`
     })
   } catch (cause) {
     messages.value.push({ role: 'assistant', text: cause?.message || '识别失败，稍后再试一次。' })
@@ -369,19 +373,34 @@ async function sendImage() {
 function describeIdentify(result) {
   const all = (result.candidates || []).slice(0, 5);
   const matched = all.filter((c) => c.matched);
+  const status = result?.status || 'unknown';
+  const pct = (c) => ((c.confidence || 0) * 100).toFixed(1);
   if (!matched.length) {
-    return { text: '这张照片恋恋没认出来。能靠近一点、拍清楚头部和侧面吗？', candidates: [] };
+    return { text: '这张照片恋恋没认出来。能靠近一点、拍清楚头部和侧面吗？', candidates: [], status };
   }
   const top = matched[0];
-  const percent = ((top.confidence || 0) * 100).toFixed(1);
-  const lines = [
-    `**${top.commonName}** · 识别准确度 ${percent}%`,
-    `学名 ${top.scientificName}`
-  ];
-  if (result.knowledgeFacts && result.knowledgeFacts.length) {
-    lines.push(result.knowledgeFacts[0]);
+  // 只有 status=ok 才当成"答案"报；multi / unknown 一律降级成"可能"，避免把低分候选说死。
+  if (status === 'ok') {
+    const lines = [
+      `**${top.commonName}** · 匹配度 ${pct(top)}%`,
+      `学名 ${top.scientificName}`
+    ];
+    if (result.knowledgeFacts && result.knowledgeFacts.length) {
+      lines.push(result.knowledgeFacts[0]);
+    }
+    return { text: lines.join('\n'), candidates: all, status };
   }
-  return { text: lines.join('\n'), candidates: all };
+  const hints = matched.slice(0, 2).map((c) => `${c.commonName}（${pct(c)}%）`).join('、');
+  if (status === 'multi') {
+    return {
+      text: `照片里可能有几只鸟，恋恋只能说可能是 ${hints}。\n告诉恋恋你想问哪一只，或者裁剪到单只再试一次？`,
+      candidates: matched, status
+    };
+  }
+  return {
+    text: `这张照片恋恋不确定，只能说「有点像」${hints}。\n能靠近一点、拍清楚头部和侧面吗？`,
+    candidates: matched, status
+  };
 }
 
 function clampFab(x, y) {
@@ -673,6 +692,7 @@ onBeforeUnmount(() => {
           <img v-if="item.image" :src="item.image" class="msg-photo" alt="" />
           <p v-html="renderText(item.text)"></p>
           <div v-if="item.candidates && item.candidates.length" class="msg-cands">
+            <p v-if="item.status && item.status !== 'ok'" class="cand-hint">以下是模型给出的可能，仅供参考</p>
             <div v-for="(c, ci) in item.candidates" :key="ci" class="cand-row" :class="{ dim: !c.matched }">
               <span class="cand-name">{{ c.commonName }}</span>
               <span class="cand-bar"><i :style="{ width: Math.round((c.confidence || 0) * 100) + '%' }"></i></span>
@@ -876,7 +896,13 @@ onBeforeUnmount(() => {
 .bird-chat-message > .msg-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .bird-chat-message > .msg-avatar .msg-emoji { font-size: 15px; line-height: 1; }
 .bird-chat-message > .msg-avatar.user { background: #edf0ed; color: #617166; border: 1px solid #dfe5e1; }
-.bird-chat-message .msg-cands { display: grid; gap: 3px; margin-top: 4px; }
+.bird-chat-message .cand-hint {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #9a663e;
+}
+
+.msg-cands { display: grid; gap: 3px; margin-top: 4px; }
 .bird-chat-message .cand-row { display: grid; grid-template-columns: 84px 1fr 40px; align-items: center; gap: 6px; font-size: 11px; }
 .bird-chat-message .cand-row.dim { opacity: .52; }
 .bird-chat-message .cand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
