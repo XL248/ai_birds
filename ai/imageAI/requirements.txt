@@ -1,0 +1,12 @@
+# 推理必需（三个包，很轻）
+onnxruntime>=1.16
+numpy>=1.24
+Pillow>=10.0
+
+# 训练才需要（按自己的 CUDA 版本装，别直接用下面这行）
+# torch>=2.1
+# torchvision>=0.16
+
+# 可选：中文名简繁转换、抓图过滤
+# zhconv>=0.4
+# opencv-python>=4.8

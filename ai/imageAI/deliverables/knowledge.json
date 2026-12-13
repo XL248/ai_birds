@@ -1,0 +1,443 @@
+{
+  "Asian Crested Ibis": {
+    "sci": "Asian Crested Ibis",
+    "class_name": "ASIAN_CRESTED_IBIS",
+    "zh": "朱鹮",
+    "latin": "Nipponia nippon",
+    "order": "鹈形目",
+    "family": "鹮科",
+    "size": "体长 55~80 cm，体重约 1.8 kg；脸部与腿裸露呈朱红色，繁殖期颈背羽色转灰。",
+    "habitat": "低山丘陵的溪流、水稻田、浅水湿地，夜宿高大乔木。",
+    "distribution": "中国陕西洋县为核心分布区，河南、浙江有再引入种群；历史上曾广布东亚。",
+    "diet": "泥鳅、小鱼、蛙、蟹、螺与水生昆虫，在浅水中用下弯长喙探取。",
+    "call": "平时安静，繁殖期发出低沉「咯咯」声与雏鸟乞食的嘶哑叫。",
+    "migration": "留鸟，不做长距离迁徙，冬季在繁殖地附近游荡觅食。",
+    "conservation": "国家一级保护动物，IUCN 濒危 EN。1981 年野外仅存 7 只，现恢复至数千只，是全球濒危物种拯救的经典案例。",
+    "lookalikes": "与彩鹮相比，朱鹮通体白中透粉、脸裸皮鲜红；彩鹮体色深铜绿、体型更小。",
+    "facts": [
+      "1981 年在洋县姚家沟重新发现 7 只野生个体，被称为「东方宝石」。",
+      "喙细长下弯，是专为在泥中探食演化出的结构。"
+    ]
+  },
+  "Chinese Pond Heron": {
+    "sci": "Chinese Pond Heron",
+    "class_name": "CHINESE_POND_HERON",
+    "zh": "池鹭",
+    "latin": "Ardeola bacchus",
+    "order": "鹈形目",
+    "family": "鹭科",
+    "size": "体长 42~47 cm；夏羽头颈栗红、背部蓝黑，冬羽通体褐色纵纹，反差极大。",
+    "habitat": "水稻田、荷塘、沼泽、沟渠等浅水处，也见于城市公园水域。",
+    "distribution": "中国长江以南广泛分布，华北、东北为夏候鸟，东南亚为越冬地。",
+    "diet": "小鱼、虾、蛙、水生昆虫与软体动物，常静立水边突袭。",
+    "call": "受惊时发出粗哑「呱」声，平时很少鸣叫。",
+    "migration": "北方种群为夏候鸟，秋季南迁华南及东南亚；南方多为留鸟。",
+    "conservation": "国家「三有」保护动物，IUCN 无危 LC，种群稳定。",
+    "lookalikes": "冬羽与绿鹭、栗苇鳽易混，关键看飞行时翼上白色翅斑与体型比例。",
+    "facts": [
+      "繁殖期换上栗红头、蓝黑背的鲜艳夏羽，非繁殖期一身褐色纵纹，常被当成两种鸟。"
+    ]
+  },
+  "Eurasian Magpie": {
+    "sci": "Eurasian Magpie",
+    "class_name": "EURASIAN_MAGPIE",
+    "zh": "喜鹊",
+    "latin": "Pica pica",
+    "order": "雀形目",
+    "family": "鸦科",
+    "size": "体长 44~48 cm，尾羽占近一半；黑白分明，尾与翼在阳光下泛蓝绿金属光泽。",
+    "habitat": "农田、村庄、城市公园、行道树，适应性极强，几乎伴随人类分布。",
+    "distribution": "欧亚大陆广布，中国各地常见，多为留鸟。",
+    "diet": "杂食：昆虫、蚯蚓、谷物、果实，也取食腐肉与人类食物残渣。",
+    "call": "响亮连续的「喳喳」声，警戒时短促急促。",
+    "migration": "留鸟，不迁徙；秋冬季会集群游荡。",
+    "conservation": "IUCN 无危 LC，中国「三有」保护动物，城市数量仍在增长。",
+    "lookalikes": "与灰喜鹊相比，喜鹊体型更大、肩部纯白；灰喜鹊体羽灰蓝、头顶黑。",
+    "facts": [
+      "巢是带「屋顶」和侧门的球形结构，一年可修葺复用。",
+      "在中国文化中是吉祥象征，「鹊桥」传说即源于它。"
+    ]
+  },
+  "Mallard Duck": {
+    "sci": "Mallard Duck",
+    "class_name": "MALLARD_DUCK",
+    "zh": "绿头鸭",
+    "latin": "Anas platyrhynchos",
+    "order": "雁形目",
+    "family": "鸭科",
+    "size": "体长 50~65 cm；雄鸟头颈墨绿带金属光、白色颈环、栗色胸；雌鸟全身褐色斑驳。",
+    "habitat": "湖泊、河流、池塘、稻田与城市水域，是最常见的水鸭。",
+    "distribution": "北半球广布，中国各地越冬或繁殖；也是家鸭的直系祖先。",
+    "diet": "水生植物茎叶种子、昆虫、螺与小鱼，常倒立水中「踩水取食」。",
+    "call": "雌鸟响亮的「嘎嘎」声，雄鸟低沉「嗄」声。",
+    "migration": "北方繁殖种群秋季南迁，中国东部沿海与长江流域是重要越冬区。",
+    "conservation": "IUCN 无危 LC，种群数量巨大，是受法规管理的狩猎鸟种之一。",
+    "lookalikes": "雄鸟易认；雌鸟与斑嘴鸭相似，看翼上蓝紫色带白边的「翼镜」最可靠。",
+    "facts": [
+      "几乎所有家鸭品种都源自绿头鸭。"
+    ]
+  },
+  "Ring-Necked Pheasant": {
+    "sci": "Ring-Necked Pheasant",
+    "class_name": "RING-NECKED_PHEASANT",
+    "zh": "环颈雉",
+    "latin": "Phasianus colchicus",
+    "order": "鸡形目",
+    "family": "雉科",
+    "size": "雄鸟体长 75~90 cm（含长尾），铜红金属光泽、脸部裸皮鲜红、颈部常有白环；雌鸟褐色隐蔽。",
+    "habitat": "灌丛、芦苇荡、农田边缘、林缘草地。",
+    "distribution": "原产亚洲，中国广布；被引入欧洲、北美成为重要狩猎鸟。",
+    "diet": "谷物、种子、嫩芽、昆虫与蜗牛。",
+    "call": "繁殖期雄鸟发出「咯—咯」响亮叫声并拍翅炫耀。",
+    "migration": "留鸟。",
+    "conservation": "IUCN 无危 LC，中国「三有」保护动物。",
+    "lookalikes": "与红腹锦鸡相比，环颈雉体色偏铜褐、无金红色背羽。",
+    "facts": [
+      "受惊时几乎垂直起飞，短距离冲刺后滑翔落下。"
+    ]
+  },
+  "Golden Pheasant": {
+    "sci": "Golden Pheasant",
+    "class_name": "GOLDEN_PHEASANT",
+    "zh": "红腹锦鸡",
+    "latin": "Chrysolophus pictus",
+    "order": "鸡形目",
+    "family": "雉科",
+    "size": "雄鸟体长 90~110 cm（含尾），金红羽冠与背羽、橙红腹部；雌鸟褐色具细纹。",
+    "habitat": "海拔 500~2500 m 的山地常绿阔叶林、竹林与灌丛。",
+    "distribution": "中国特有种：秦岭、大巴山、四川、贵州、甘肃南部。",
+    "diet": "植物嫩叶、种子、竹笋，兼食昆虫。",
+    "call": "繁殖期雄鸟短促「咯咯」声，并环绕雌鸟炫耀。",
+    "migration": "留鸟，仅垂直短距离移动。",
+    "conservation": "国家二级保护动物，IUCN 无危 LC。中国鸟类学会会徽即取材于它。",
+    "lookalikes": "与白腹锦鸡相比，红腹锦鸡腹部橙红、羽冠金黄；白腹锦鸡腹白、羽冠黑红。",
+    "facts": [
+      "求偶时展开颈部橙红色披肩羽，侧身绕圈展示。"
+    ]
+  },
+  "Mandrin Duck": {
+    "sci": "Mandrin Duck",
+    "class_name": "MANDRIN_DUCK",
+    "zh": "鸳鸯",
+    "latin": "Aix galericulata",
+    "order": "雁形目",
+    "family": "鸭科",
+    "size": "体长 40~50 cm；雄鸟羽色绚丽，背上一对橘黄色「帆羽」竖立；雌鸟灰褐带白色眼圈。",
+    "habitat": "山间溪流、林区湖泊、水库与公园水域，喜近林。",
+    "distribution": "东亚特有种：中国东北繁殖、南方越冬，日本、朝鲜亦有分布。",
+    "diet": "水生植物、稻谷、橡子、昆虫与小螺。",
+    "call": "雌鸟「咔咔」短叫，雄鸟低哑哨音。",
+    "migration": "北方种群季节性南迁，华南多为越冬群体；公园种群常为留鸟。",
+    "conservation": "国家二级保护动物，IUCN 无危 LC。",
+    "lookalikes": "雄鸟独特；雌鸟与绿头鸭雌鸟相似，看白色眼圈与眼后白纹。",
+    "facts": [
+      "鸳鸯在树洞中筑巢，雏鸟出壳后会从高处跳落入水。"
+    ]
+  },
+  "Hoopoes": {
+    "sci": "Hoopoes",
+    "class_name": "HOOPOES",
+    "zh": "戴胜",
+    "latin": "Upupa epops",
+    "order": "犀鸟目",
+    "family": "戴胜科",
+    "size": "体长 25~32 cm；喙细长下弯，羽冠受惊时展开成扇形，身体粉褐色带黑白翼纹。",
+    "habitat": "开阔草地、农田、果园、村庄与公园草坪。",
+    "distribution": "欧亚非广布，中国大部可见，北方为夏候鸟。",
+    "diet": "用长喙在土中探取蝼蛄、金针虫等地下昆虫及幼虫。",
+    "call": "低沉有节奏的「呼—呼—呼」三连音，繁殖期尤响。",
+    "migration": "北方种群南迁越冬，华南多为留鸟。",
+    "conservation": "IUCN 无危 LC，中国「三有」保护动物。以色列国鸟。",
+    "lookalikes": "羽冠与弯喙独特，不易混淆。",
+    "facts": [
+      "育雏期雌鸟会从尾脂腺分泌恶臭液体涂抹巢内，用于驱赶天敌。"
+    ]
+  },
+  "Demoiselle Crane": {
+    "sci": "Demoiselle Crane",
+    "class_name": "DEMOISELLE_CRANE",
+    "zh": "蓑羽鹤",
+    "latin": "Anthropoides virgo",
+    "order": "鹤形目",
+    "family": "鹤科",
+    "size": "现存最小的鹤，体长 90~100 cm；眼后白色饰羽，胸前垂黑色蓑羽。",
+    "habitat": "草原、半荒漠、高原湖泊周边的开阔湿地。",
+    "distribution": "中亚、蒙古与中国北方（内蒙、新疆、青海）繁殖，印度越冬。",
+    "diet": "草籽、谷物、昆虫、蜥蜴与小型啮齿类。",
+    "call": "高亢的号角式鸣叫，可远距离传播。",
+    "migration": "长距离迁徙，迁徙时可成群飞越喜马拉雅山脉。",
+    "conservation": "国家二级保护动物，IUCN 无危 LC。",
+    "lookalikes": "与灰鹤相比体型更小、胸前蓑羽明显、体羽偏蓝灰。",
+    "facts": [
+      "是唯一能成群飞越喜马拉雅山的鹤类，飞行高度可达 8000 m。"
+    ]
+  },
+  "Snowy Egret": {
+    "sci": "Snowy Egret",
+    "class_name": "SNOWY_EGRET",
+    "zh": "雪鹭",
+    "latin": "Egretta thula",
+    "order": "鹈形目",
+    "family": "鹭科",
+    "size": "体长 55~65 cm；全身纯白，黑喙黑腿配亮黄色脚趾（俗称「金拖鞋」）。",
+    "habitat": "沿海潟湖、红树林、浅水沼泽与滩涂。",
+    "distribution": "美洲（北美至南美），是美洲最常见的小型白鹭。",
+    "diet": "小鱼、虾蟹、水生昆虫，常快速奔跑搅水惊出猎物。",
+    "call": "粗哑「呱」声，多在巢区发出。",
+    "migration": "北方种群南迁，南方为留鸟。",
+    "conservation": "IUCN 无危 LC；19 世纪末因羽饰贸易几近灭绝，是保护运动的标志物种。",
+    "lookalikes": "与小白鹭相似，关键区别是脚趾黄色（雪鹭）对黑脚黄趾。",
+    "facts": [
+      "黄色脚趾会抖动搅动泥沙，把藏匿的小鱼惊出来捕食。"
+    ]
+  },
+  "Myna": {
+    "sci": "Myna",
+    "class_name": "MYNA",
+    "zh": "八哥",
+    "latin": "Acridotheres cristatellus",
+    "order": "雀形目",
+    "family": "椋鸟科",
+    "size": "体长 25~28 cm；通体黑色，额前有一簇竖立冠羽，飞行时翼上白斑成「八」字形。",
+    "habitat": "农田、村庄、城市绿地与行道树，喜伴人。",
+    "distribution": "中国南方广布，已被引入阿根廷、日本等地。",
+    "diet": "昆虫、果实、谷物，也取食人类食物。",
+    "call": "叫声多变，善模仿人语与其他鸟叫。",
+    "migration": "留鸟。",
+    "conservation": "IUCN 无危 LC，中国「三有」保护动物。",
+    "lookalikes": "与林八哥相比，八哥额部冠羽更发达、尾端白斑更明显。",
+    "facts": [
+      "经训练可模仿人语；野生个体受保护，禁止非法捕捉。"
+    ]
+  },
+  "House Sparrow": {
+    "sci": "House Sparrow",
+    "class_name": "HOUSE_SPARROW",
+    "zh": "家麻雀",
+    "latin": "Passer domesticus",
+    "order": "雀形目",
+    "family": "雀科",
+    "size": "体长 15~17 cm；雄鸟头顶灰、喉黑、颊白，雌鸟黄褐色带纵纹。",
+    "habitat": "与人类居住区高度绑定：村庄、城市、农场、仓库。",
+    "distribution": "原产欧亚，随人类扩散至全球（除极地），是分布最广的野生鸟之一。",
+    "diet": "谷物与种子为主，育雏期捕食昆虫。",
+    "call": "单调「啾啾」声，群体喧闹。",
+    "migration": "留鸟，几乎不迁徙。",
+    "conservation": "IUCN 无危 LC；欧洲部分城市种群近数十年显著下降，被作为城市生态指示种。",
+    "lookalikes": "与树麻雀相比，家麻雀雄鸟头顶灰、颊部无黑斑。",
+    "facts": [
+      "在不到一万年内随农业扩张遍布全球，是研究「人类伴生种」的经典对象。"
+    ]
+  },
+  "Bald Eagle": {
+    "sci": "Bald Eagle",
+    "class_name": "BALD_EAGLE",
+    "zh": "白头海雕",
+    "latin": "Haliaeetus leucocephalus",
+    "order": "鹰形目",
+    "family": "鹰科",
+    "size": "体长 70~100 cm，翼展 1.8~2.3 m；成鸟头颈纯白、体羽深褐、喙与脚黄色。",
+    "habitat": "大湖、河流、海岸等水域附近的高大乔木。",
+    "distribution": "北美（美国、加拿大），美国国鸟。",
+    "diet": "以鱼为主，也捕食水鸟、小型哺乳动物与腐肉。",
+    "call": "尖锐单薄的「叽叽」哨音，与威猛外形反差很大。",
+    "migration": "北方种群南迁，阿拉斯加与加拿大南部多为留鸟。",
+    "conservation": "IUCN 无危 LC；1960–70 年代因 DDT 与猎杀几近消失，1972 年禁用 DDT 后恢复，2007 年从美国濒危名录移除。",
+    "lookalikes": "幼鸟全身褐色，易与金雕混淆，看体型与是否在水域附近。",
+    "facts": [
+      "白色头羽要到 4~5 岁才长成，此前全身褐色。"
+    ]
+  },
+  "Golden Eagle": {
+    "sci": "Golden Eagle",
+    "class_name": "GOLDEN_EAGLE",
+    "zh": "金雕",
+    "latin": "Aquila chrysaetos",
+    "order": "鹰形目",
+    "family": "鹰科",
+    "size": "体长 75~100 cm，翼展 2.0~2.4 m；后颈金黄色矛状羽，飞行时翼形宽长。",
+    "habitat": "山地、高原、荒漠崖壁，需开阔猎场与悬崖巢址。",
+    "distribution": "北半球广布，中国西部、北部山地可见。",
+    "diet": "野兔、旱獭、雉类，也食腐肉。",
+    "call": "偶尔发出细弱哨音，不善鸣叫。",
+    "migration": "多为留鸟，高纬度种群季节性下移。",
+    "conservation": "国家一级保护动物，IUCN 无危 LC。",
+    "lookalikes": "与草原雕相比，金雕后颈金黄、翼端更方、体型更壮。",
+    "facts": [
+      "俯冲速度可达 240~320 km/h。"
+    ]
+  },
+  "Osprey": {
+    "sci": "Osprey",
+    "class_name": "OSPREY",
+    "zh": "鹗（鱼鹰）",
+    "latin": "Pandion haliaetus",
+    "order": "鹰形目",
+    "family": "鹗科",
+    "size": "体长 55~60 cm，翼展 1.5~1.8 m；上体深褐、下体白，头部有深色眼纹。",
+    "habitat": "湖泊、水库、河流、海岸；巢筑于高杆、电线杆或人工平台。",
+    "distribution": "全球性分布（除南极），中国大部地区迁徙过境或繁殖。",
+    "diet": "几乎只吃活鱼，抓取后调整鱼头朝前以减小飞行阻力。",
+    "call": "一连串短促哨音「唧唧唧」。",
+    "migration": "长距离迁徙，中国东部沿海是重要通道。",
+    "conservation": "国家二级保护动物，IUCN 无危 LC。",
+    "lookalikes": "与白头海雕相比体型更小、翼下白色带深色腕斑。",
+    "facts": [
+      "外趾可反转（半对趾），配合带刺的脚底能牢牢抓住滑鱼。"
+    ]
+  },
+  "Peregrine Falcon": {
+    "sci": "Peregrine Falcon",
+    "class_name": "PEREGRINE_FALCON",
+    "zh": "游隼",
+    "latin": "Falco peregrinus",
+    "order": "隼形目",
+    "family": "隼科",
+    "size": "体长 38~50 cm；上体蓝灰、颊部黑色「胡须」纹、胸腹横斑。",
+    "habitat": "悬崖、河谷，近年大量在城市高楼繁殖。",
+    "distribution": "全球广布（除极地），中国南北均可见。",
+    "diet": "以鸠鸽、水鸟等中型鸟类为主，空中俯冲抓击。",
+    "call": "尖锐急促的「叽叽叽」叫声。",
+    "migration": "部分种群长距离迁徙，城市种群多为留鸟。",
+    "conservation": "国家二级保护动物，IUCN 无危 LC；DDT 禁用后全球种群已恢复。",
+    "lookalikes": "与燕隼相比体型更大、颊部黑纹更宽。",
+    "facts": [
+      "水平俯冲速度纪录超过 320 km/h，是地球上最快的动物。"
+    ]
+  },
+  "Barn Owl": {
+    "sci": "Barn Owl",
+    "class_name": "BARN_OWL",
+    "zh": "仓鸮",
+    "latin": "Tyto alba",
+    "order": "鸮形目",
+    "family": "草鸮科",
+    "size": "体长 33~39 cm；心形白色面盘、金色上体、白色下体带细斑。",
+    "habitat": "农田、草场、谷仓、废弃建筑与岩洞。",
+    "distribution": "除极地外全球广布，中国南方与东部有分布。",
+    "diet": "以鼠类为主（一只成年仓鸮每年可捕食上千只鼠），也吃小型兽类与小鸟。",
+    "call": "刺耳的尖啸，而非「呜呜」声。",
+    "migration": "留鸟。",
+    "conservation": "国家二级保护动物，IUCN 无危 LC。",
+    "lookalikes": "与其他鸮类区别在心形面盘（草鸮科特征）。",
+    "facts": [
+      "羽毛结构特殊，飞行几乎无声，靠听觉在完全黑暗中定位猎物。"
+    ]
+  },
+  "Emperor Penguin": {
+    "sci": "Emperor Penguin",
+    "class_name": "EMPEROR_PENGUIN",
+    "zh": "帝企鹅",
+    "latin": "Aptenodytes forsteri",
+    "order": "楔翼目",
+    "family": "企鹅科",
+    "size": "体长 100~130 cm，体重 22~45 kg，是现存最大的企鹅。",
+    "habitat": "南极大陆边缘海冰与冰架，繁殖期在内陆冰面集群。",
+    "distribution": "南极洲特有。",
+    "diet": "鱼类、磷虾与头足类，潜水可达 500 m 以上、持续 20 分钟。",
+    "call": "双音节喇叭状鸣叫，用于亲子识别。",
+    "migration": "不迁徙，但在海冰与繁殖地之间长距离往返。",
+    "conservation": "IUCN 近危 NT，受海冰减少威胁。",
+    "lookalikes": "与王企鹅相比体型更大、颈部橙黄色渐变更淡。",
+    "facts": [
+      "雄鸟把蛋放在脚背上、用腹部育儿袋保温孵化约 65 天，全程不进食。"
+    ]
+  },
+  "Ostrich": {
+    "sci": "Ostrich",
+    "class_name": "OSTRICH",
+    "zh": "非洲鸵鸟",
+    "latin": "Struthio camelus",
+    "order": "鸵形目",
+    "family": "鸵鸟科",
+    "size": "体高 2.1~2.8 m，体重 100~150 kg，是现存最大的鸟类。",
+    "habitat": "非洲稀树草原、半荒漠。",
+    "distribution": "非洲原产，世界各地有养殖。",
+    "diet": "植物茎叶、种子、果实，偶尔吞食小石子帮助研磨。",
+    "call": "雄鸟低沉的「轰隆」声与嘶嘶声。",
+    "migration": "不迁徙，随水源短距离移动。",
+    "conservation": "IUCN 无危 LC（北非鸵鸟等部分亚种为极危）。",
+    "lookalikes": "无可混淆。",
+    "facts": [
+      "不会飞，但奔跑可达 70 km/h，是跑得最快的两足动物。",
+      "眼睛直径约 5 cm，比大脑还大。"
+    ]
+  },
+  "Quetzal": {
+    "sci": "Quetzal",
+    "class_name": "QUETZAL",
+    "zh": "凤尾绿咬鹃",
+    "latin": "Pharomachrus mocinno",
+    "order": "咬鹃目",
+    "family": "咬鹃科",
+    "size": "体长 35~40 cm，雄鸟尾羽可再延长 65~90 cm；翠绿金属光泽、红色腹部。",
+    "habitat": "中美洲热带云雾林、山地雨林。",
+    "distribution": "墨西哥南部至巴拿马。",
+    "diet": "以樟科果实为主，兼食昆虫与小蛙。",
+    "call": "柔和的双音节哨音。",
+    "migration": "垂直短距离移动（繁殖季上移到云雾林高处）。",
+    "conservation": "IUCN 近危 NT；危地马拉国鸟，也是该国货币单位名称。",
+    "lookalikes": "与金头绿咬鹃相比体型更大、尾羽更长。",
+    "facts": [
+      "玛雅与阿兹特克视其为神鸟，禁止猎杀，只取脱落尾羽。"
+    ]
+  },
+  "Peacock": {
+    "sci": "Peacock",
+    "class_name": "PEACOCK",
+    "zh": "蓝孔雀",
+    "latin": "Pavo cristatus",
+    "order": "鸡形目",
+    "family": "雉科",
+    "size": "雄鸟连尾屏可达 2.3 m，体重 4~6 kg；颈胸宝蓝色，尾上覆羽形成眼斑尾屏。",
+    "habitat": "灌丛、农田边缘、林缘，也常见于人类居住区。",
+    "distribution": "印度、斯里兰卡原产，世界各地饲养并野化。印度国鸟。",
+    "diet": "种子、果实、昆虫、小型爬行动物。",
+    "call": "响亮的「喵—嗷」警报式啼叫。",
+    "migration": "留鸟。",
+    "conservation": "IUCN 无危 LC；中国将同属的绿孔雀列为国家一级保护（极危）。",
+    "lookalikes": "与绿孔雀相比，蓝孔雀颈胸蓝色、羽冠扇形；绿孔雀颈鳞状绿、羽冠簇状。",
+    "facts": [
+      "开屏的「尾屏」其实由尾上覆羽构成，真正的尾羽在下方起支撑作用。"
+    ]
+  },
+  "American Flamingo": {
+    "sci": "American Flamingo",
+    "class_name": "AMERICAN_FLAMINGO",
+    "zh": "美洲火烈鸟",
+    "latin": "Phoenicopterus ruber",
+    "order": "红鹳目",
+    "family": "红鹳科",
+    "size": "体长 120~145 cm；通体珊瑚粉红色，喙下弯、端部黑色。",
+    "habitat": "浅盐湖、潟湖、红树林泥滩。",
+    "distribution": "加勒比地区、南美北部与墨西哥尤卡坦。",
+    "diet": "卤虫、螺、藻类，用倒置的喙在水中滤食。",
+    "call": "类似鹅的「嘎嘎」声。",
+    "migration": "局部移动，随水位变化寻找觅食地。",
+    "conservation": "IUCN 无危 LC。",
+    "lookalikes": "与智利火烈鸟相比羽色更艳、腿偏红。",
+    "facts": [
+      "粉色来自食物中的类胡萝卜素，缺色素会变白。",
+      "常单腿站立，可能与减少热量散失有关。"
+    ]
+  },
+  "Black Swan": {
+    "sci": "Black Swan",
+    "class_name": "BLACK_SWAN",
+    "zh": "黑天鹅",
+    "latin": "Cygnus atratus",
+    "order": "雁形目",
+    "family": "鸭科",
+    "size": "体长 110~140 cm；全身黑色、翼端白色、喙鲜红带白环。",
+    "habitat": "湖泊、沼泽、河口，喜浅水且水生植被丰富处。",
+    "distribution": "澳大利亚原产，被引入新西兰与世界各地公园。",
+    "diet": "水生植物、藻类，偶食谷物。",
+    "call": "远距离传播的号角式「呜—呜」声。",
+    "migration": "留鸟，干旱时短距离迁移。",
+    "conservation": "IUCN 无危 LC。",
+    "lookalikes": "与天鹅属其他种区别明显（黑色体羽）。",
+    "facts": [
+      "1697 年在澳大利亚被欧洲人发现，颠覆了「天鹅都是白的」这一认知。"
+    ]
+  }
+}

@@ -1,0 +1,516 @@
+{
+ "Garrulax_courtoisi": {
+  "zh": "白冠噪鹛（courtoisi）",
+  "alias": [
+   "蓝冠噪鹛"
+  ],
+  "sci": "Garrulax courtoisi",
+  "en": "Blue-crowned Laughingthrush",
+  "intro": "白冠噪鹛（courtoisi）（学名 Garrulax courtoisi，英文名 Blue-crowned Laughingthrush，别名蓝冠噪鹛）属于鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属，头顶蓝色、喉部鲜黄，是数量极少的受胁鸟种。",
+  "taxo": "鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属",
+  "morph": {
+   "metrics": "体长约 24–26 厘米",
+   "adult": "头顶至后颈蓝色，眼先与脸颊黑色，喉部鲜黄色，上体橄榄褐，下体皮黄，尾羽末端白色。",
+   "juvenile": "",
+   "posture": "结群在树冠与竹丛间活动，鸣声嘈杂。"
+  },
+  "habitat": {
+   "global": "已知繁殖种群集中于中国江西东北部（婺源一带）的河岸林与村落风水林，越冬地尚不完全清楚。",
+   "china": "为中国特有种，繁殖记录主要来自江西婺源一带，数量很少。",
+   "env": "河岸常绿阔叶林、村落周边的风水林与竹丛。"
+  },
+  "behavior": {
+   "rhythm": "昼行性。",
+   "hunt": "在枝叶间觅食。",
+   "diet": "杂食，取食昆虫、果实与花蜜。",
+   "voice": "鸣声为嘈杂的多音节哨音，群体常合唱。",
+   "social": "结群活动，群体成员协作育雏。"
+  },
+  "breeding": {
+   "season": "繁殖期多在 4–6 月。",
+   "nest": "巢筑于树上，杯状。",
+   "eggs": "",
+   "chicks": ""
+  },
+  "protection": {
+   "status": "IUCN 极危（CR）；中国国家一级保护野生动物",
+   "law": "列入《国家重点保护野生动物名录》，野生种群受严格保护。"
+  },
+  "trivia": [
+   "输入把「白冠噪鹛」与其学名 courtoisi 放在一起，但白冠噪鹛的学名是 Garrulax leucolophus（主库另有条目），courtoisi 的通行中文名是「蓝冠噪鹛」；本条目按学名与输入 key 保留，中文名沿用输入。",
+   "蓝冠噪鹛的已知繁殖种群高度集中，栖息地一旦受损即可能危及整个种群，因此被列为极危。",
+   "蓝色头顶与鲜黄喉部是识别关键，与白冠噪鹛的白色头顶、黑色脸部明显不同。"
+  ],
+  "confusion": [
+   {
+    "name": "白冠噪鹛（Garrulax leucolophus）",
+    "diff": "白冠噪鹛头顶白色、脸部黑色、喉白，体型更大；courtoisi 头顶蓝色、喉部鲜黄。"
+   },
+   {
+    "name": "画眉（Garrulax canorus）",
+    "diff": "画眉白色眼圈延伸成眉纹、无蓝色头顶与黄喉；courtoisi 头顶蓝、喉鲜黄。"
+   }
+  ]
+ },
+ "Garrulax_maximus": {
+  "zh": "大噪鹛",
+  "alias": [],
+  "sci": "Garrulax maximus",
+  "en": "Giant Laughingthrush",
+  "intro": "大噪鹛（Garrulax maximus，英文名 Giant Laughingthrush）属于鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属，体羽棕褐、尾长，是噪鹛类中体型最大的种类之一。",
+  "taxo": "鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属",
+  "morph": {
+   "metrics": "体长约 30–34 厘米，是噪鹛属中体型最大者之一",
+   "adult": "体羽棕褐，头顶与背具暗色纵纹，喉与上胸具黑色纵纹或斑，下体皮黄，尾长；嘴黑，脚灰褐。",
+   "juvenile": "",
+   "posture": "体大而重，多在灌丛与竹丛中层缓慢穿行。"
+  },
+  "habitat": {
+   "global": "分布于中国西南山地（四川、云南、西藏东南）至缅甸北部的亚高山林区。",
+   "china": "见于四川西部、云南西北部、西藏东南部的山地。",
+   "env": "亚高山针阔混交林、竹丛与杜鹃灌丛。"
+  },
+  "behavior": {
+   "rhythm": "昼行性。",
+   "hunt": "在枝叶间与地面觅食。",
+   "diet": "杂食，取食昆虫、果实与种子。",
+   "voice": "鸣声低沉响亮，群体呼应。",
+   "social": "多结小群活动。"
+  },
+  "breeding": {
+   "season": "繁殖期 5–7 月。",
+   "nest": "巢筑于灌丛或竹丛中，杯状。",
+   "eggs": "",
+   "chicks": ""
+  },
+  "protection": {
+   "status": "国家「三有」保护动物；IUCN 无危（LC）",
+   "law": "列入《有重要生态、科学、社会价值的陆生野生动物名录》，禁止非法猎捕与交易。"
+  },
+  "trivia": [
+   "「大」名副其实：大噪鹛是噪鹛类中体型最大的种类之一，体长可超过 30 厘米。",
+   "它栖息在亚高山竹丛与杜鹃灌丛，野外多在云雾林带活动，观察难度较大。",
+   "噪鹛属被拆分后，大噪鹛仍保留在 Garrulax 中。"
+  ],
+  "confusion": [
+   {
+    "name": "眼纹噪鹛（Garrulax ocellatus）",
+    "diff": "眼纹噪鹛上体密布白色点斑；大噪鹛体羽棕褐、无密集白点。"
+   },
+   {
+    "name": "黑领噪鹛（Garrulax pectoralis）",
+    "diff": "黑领噪鹛颈侧具黑色带纹、体型略小；大噪鹛无黑领、体型更大。"
+   }
+  ]
+ },
+ "Garrulax_pectoralis": {
+  "zh": "黑领噪鹛",
+  "alias": [],
+  "sci": "Garrulax pectoralis",
+  "en": "Greater Necklaced Laughingthrush",
+  "intro": "黑领噪鹛（Garrulax pectoralis，英文名 Greater Necklaced Laughingthrush）属于鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属，颈侧与上胸具黑色带纹如佩项圈，白色眉纹醒目。",
+  "taxo": "鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属",
+  "morph": {
+   "metrics": "体长约 28–30 厘米",
+   "adult": "眼上具白色眉纹，脸侧白色，颈侧与上胸具黑色带纹，上体橄榄褐，下体皮白，尾羽末端白色。",
+   "juvenile": "",
+   "posture": "结群在灌丛与竹丛中层跳动，动作活跃。"
+  },
+  "habitat": {
+   "global": "分布于喜马拉雅山脉至中国南方、中南半岛北部的山地与丘陵。",
+   "china": "见于云南、广西、广东、福建、贵州、四川南部等地。",
+   "env": "常绿阔叶林、竹丛与林缘灌丛。"
+  },
+  "behavior": {
+   "rhythm": "昼行性，晨昏鸣叫较频繁。",
+   "hunt": "在枝叶间与地面觅食。",
+   "diet": "杂食，以昆虫、果实与种子为主。",
+   "voice": "鸣声嘈杂响亮，群体常合唱。",
+   "social": "结群活动，群体可达十余只。"
+  },
+  "breeding": {
+   "season": "繁殖期 4–7 月。",
+   "nest": "巢筑于灌丛或竹丛中，杯状。",
+   "eggs": "",
+   "chicks": ""
+  },
+  "protection": {
+   "status": "国家「三有」保护动物；IUCN 无危（LC）",
+   "law": "列入《有重要生态、科学、社会价值的陆生野生动物名录》，禁止非法猎捕与交易。"
+  },
+  "trivia": [
+   "「黑领」指颈侧与上胸那串黑色带纹，配合白色眉纹是野外识别的要点。",
+   "黑领噪鹛与小黑领噪鹛（Garrulax monileger）外形相近，区别在体型、领纹粗细与分布。",
+   "该种现多被置于 Pterorhinus（拟噪鹛属）。"
+  ],
+  "confusion": [
+   {
+    "name": "小黑领噪鹛（Garrulax monileger）",
+    "diff": "小黑领噪鹛体型较小、黑色领纹较细且不连续；黑领噪鹛体型更大、领纹成串而粗。"
+   },
+   {
+    "name": "白喉噪鹛（Garrulax albogularis）",
+    "diff": "白喉噪鹛喉部纯白、头顶栗红、无黑领；黑领噪鹛具黑色领纹。"
+   }
+  ]
+ },
+ "Garrulax_ocellatus": {
+  "zh": "眼纹噪鹛",
+  "alias": [],
+  "sci": "Garrulax ocellatus",
+  "en": "Spotted Laughingthrush",
+  "intro": "眼纹噪鹛（Garrulax ocellatus，英文名 Spotted Laughingthrush）属于鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属，上体密布白色点斑，如同缀满小眼，是西南亚高山竹丛中的大型噪鹛。",
+  "taxo": "鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属",
+  "morph": {
+   "metrics": "体长约 29–33 厘米",
+   "adult": "体羽棕褐，上体密布白色点斑，头顶具黑纹，喉部色深，下体皮黄具斑点，尾长。",
+   "juvenile": "",
+   "posture": "体型较大，多在竹丛与灌丛下层缓慢活动。"
+  },
+  "habitat": {
+   "global": "分布于喜马拉雅东段至中国西南山地（四川、云南、西藏东南）。",
+   "china": "见于四川西部、云南西北部、西藏东南部的高山竹丛。",
+   "env": "亚高山针叶林下的竹丛与杜鹃灌丛。"
+  },
+  "behavior": {
+   "rhythm": "昼行性。",
+   "hunt": "在枝叶间与地面觅食。",
+   "diet": "杂食，取食昆虫、果实与种子。",
+   "voice": "鸣声响亮，音节多变。",
+   "social": "多结小群活动。"
+  },
+  "breeding": {
+   "season": "繁殖期 5–7 月。",
+   "nest": "巢筑于竹丛或灌丛中，杯状。",
+   "eggs": "",
+   "chicks": ""
+  },
+  "protection": {
+   "status": "国家「三有」保护动物；IUCN 无危（LC）",
+   "law": "列入《有重要生态、科学、社会价值的陆生野生动物名录》，禁止非法猎捕与交易。"
+  },
+  "trivia": [
+   "上体密布的白色点斑是眼纹噪鹛最醒目的特征，与同为大型噪鹛的大噪鹛区别明显。",
+   "它栖息于亚高山竹丛，竹林大面积开花枯死会直接影响其栖息质量。",
+   "该种现多被置于 Trochalopteron（彩翼噪鹛属）。"
+  ],
+  "confusion": [
+   {
+    "name": "大噪鹛（Garrulax maximus）",
+    "diff": "大噪鹛体羽棕褐、无密集白点；眼纹噪鹛上体满布白色点斑。"
+   },
+   {
+    "name": "斑背噪鹛（Ianthocincla lunulata）",
+    "diff": "斑背噪鹛斑点集中于背部且呈月牙状、体型较小；眼纹噪鹛点斑遍布上体、体型大。"
+   }
+  ]
+ },
+ "Garrulax_perspicillatus": {
+  "zh": "黑脸噪鹛",
+  "alias": [],
+  "sci": "Garrulax perspicillatus",
+  "en": "Masked Laughingthrush",
+  "intro": "黑脸噪鹛（Garrulax perspicillatus，英文名 Masked Laughingthrush）属于鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属，眼周与脸侧黑色如戴面罩，是中国南方城镇灌丛与公园中最常见的噪鹛之一。",
+  "taxo": "鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属",
+  "morph": {
+   "metrics": "体长约 27–30 厘米",
+   "adult": "眼周与脸侧黑色，形成明显的黑色面罩，上体灰褐，下体淡灰白，尾长、尾羽末端色浅；嘴黑，脚灰色。",
+   "juvenile": "",
+   "posture": "结群在灌丛与庭园中跳动，尾常上翘，飞行显得笨拙。"
+  },
+  "habitat": {
+   "global": "分布于中国东南部至越南北部的灌丛与次生林。",
+   "china": "长江以南广泛分布，是华南、华东城镇公园与村边灌丛的常见鸟。",
+   "env": "灌丛、竹丛、公园与农田边缘。"
+  },
+  "behavior": {
+   "rhythm": "昼行性，晨昏鸣叫最盛。",
+   "hunt": "在枝叶间与地面觅食。",
+   "diet": "杂食，取食昆虫、果实与人类食物残渣。",
+   "voice": "鸣声为响亮的重复哨音，群体常此起彼伏。",
+   "social": "结群活动，群体规模常达十余只。"
+  },
+  "breeding": {
+   "season": "繁殖期 4–7 月。",
+   "nest": "巢筑于灌丛或竹丛中，杯状。",
+   "eggs": "每窝产卵约 3–4 枚。",
+   "chicks": ""
+  },
+  "protection": {
+   "status": "国家「三有」保护动物；IUCN 无危（LC）",
+   "law": "列入《有重要生态、科学、社会价值的陆生野生动物名录》，禁止非法猎捕与交易。"
+  },
+  "trivia": [
+   "黑色脸部面罩是黑脸噪鹛区别于白颊噪鹛、画眉等近缘种最快的特征。",
+   "它在城市公园与小区绿地中适应良好，是南方城市常见鸟之一。",
+   "噪鹛类的「噪」来自它们结群时此起彼伏的响亮鸣叫。"
+  ],
+  "confusion": [
+   {
+    "name": "白颊噪鹛（Garrulax sannio）",
+    "diff": "白颊噪鹛脸部白色；黑脸噪鹛脸部黑色，两者体型相近但脸部颜色恰好相反。"
+   },
+   {
+    "name": "画眉（Garrulax canorus）",
+    "diff": "画眉为白色眼圈加延伸眉纹、上体带纵纹；黑脸噪鹛整片脸部黑色。"
+   }
+  ]
+ },
+ "Garrulax_ruficollis": {
+  "zh": "红颈噪鹛",
+  "alias": [],
+  "sci": "Garrulax ruficollis",
+  "en": "Rufous-necked Laughingthrush",
+  "intro": "红颈噪鹛（Garrulax ruficollis，英文名 Rufous-necked Laughingthrush）属于鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属，喉部与颈侧栗红，上体灰色，结群在竹丛中活动。",
+  "taxo": "鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属",
+  "morph": {
+   "metrics": "体长约 22–25 厘米",
+   "adult": "喉部与颈侧栗红色，上体灰色，下体灰白，尾较长；嘴黑。",
+   "juvenile": "",
+   "posture": "在竹丛与灌丛中穿行，喜结群。"
+  },
+  "habitat": {
+   "global": "分布于喜马拉雅山脉东段至中国西南、缅甸北部的山地。",
+   "china": "见于西藏东南部、云南西部的山地灌丛。",
+   "env": "山地常绿林缘、竹丛与灌丛。"
+  },
+  "behavior": {
+   "rhythm": "昼行性。",
+   "hunt": "在枝叶间与地面觅食。",
+   "diet": "杂食，取食昆虫、果实与种子。",
+   "voice": "鸣声为响亮的哨音，群体合唱。",
+   "social": "结群活动。"
+  },
+  "breeding": {
+   "season": "繁殖期 4–6 月。",
+   "nest": "巢筑于灌丛中，杯状。",
+   "eggs": "",
+   "chicks": ""
+  },
+  "protection": {
+   "status": "国家「三有」保护动物；IUCN 无危（LC）",
+   "law": "列入《有重要生态、科学、社会价值的陆生野生动物名录》，禁止非法猎捕与交易。"
+  },
+  "trivia": [
+   "栗红色的喉与颈侧是红颈噪鹛名称的由来，也是野外识别的要点。",
+   "该种现多被置于 Pterorhinus（拟噪鹛属）。",
+   "红颈噪鹛在中国仅在西南边境山地有分布，属边缘分布种。"
+  ],
+  "confusion": [
+   {
+    "name": "红头噪鹛（Garrulax ruficeps）",
+    "diff": "红头噪鹛红色部位在头顶与后颈；红颈噪鹛红色在喉与颈侧。"
+   },
+   {
+    "name": "黑领噪鹛（Garrulax pectoralis）",
+    "diff": "黑领噪鹛颈部是黑色带纹、眉纹白色；红颈噪鹛颈部栗红。"
+   }
+  ]
+ },
+ "Garrulax_ruficeps": {
+  "zh": "红头噪鹛",
+  "alias": [],
+  "sci": "Garrulax ruficeps",
+  "en": "Chestnut-crowned Laughingthrush",
+  "intro": "红头噪鹛（Garrulax ruficeps，英文名 Chestnut-crowned Laughingthrush）属于鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属，头顶至后颈栗红，上体橄榄褐，结群在西南山地灌丛中活动。",
+  "taxo": "鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属",
+  "morph": {
+   "metrics": "体长约 26–29 厘米",
+   "adult": "头顶至后颈栗红色，上体橄榄褐，下体皮黄，尾长；嘴黑，脚灰褐。",
+   "juvenile": "",
+   "posture": "结群在灌丛与竹丛中层活动。"
+  },
+  "habitat": {
+   "global": "分布于喜马拉雅山脉至中国西南山地的常绿林与竹丛。",
+   "china": "见于西藏东南部、云南西北部、四川西南部的山地。",
+   "env": "山地常绿阔叶林、竹丛与林缘灌丛。"
+  },
+  "behavior": {
+   "rhythm": "昼行性。",
+   "hunt": "在枝叶间与地面觅食。",
+   "diet": "杂食，取食昆虫、果实与种子。",
+   "voice": "鸣声嘈杂响亮。",
+   "social": "结群活动。"
+  },
+  "breeding": {
+   "season": "繁殖期 4–7 月。",
+   "nest": "巢筑于灌丛中，杯状。",
+   "eggs": "",
+   "chicks": ""
+  },
+  "protection": {
+   "status": "国家「三有」保护动物；IUCN 无危（LC）",
+   "law": "列入《有重要生态、科学、社会价值的陆生野生动物名录》，禁止非法猎捕与交易。"
+  },
+  "trivia": [
+   "栗红色的头顶是「红头」之名的由来，与红颈噪鹛的红色部位（喉与颈侧）不同。",
+   "该种在部分名录中被置于 Trochalopteron（彩翼噪鹛属），学名处理不一。",
+   "噪鹛属的拆分使不少种类的属名与中文名出现错位，查对时需同时核对学名。"
+  ],
+  "confusion": [
+   {
+    "name": "红颈噪鹛（Garrulax ruficollis）",
+    "diff": "红颈噪鹛红色在喉与颈侧、上体偏灰；红头噪鹛红色在头顶与后颈、上体橄榄褐。"
+   },
+   {
+    "name": "白喉噪鹛（Garrulax albogularis）",
+    "diff": "白喉噪鹛头顶亦栗红但喉部纯白、尾端白色明显；红头噪鹛喉部不为纯白。"
+   }
+  ]
+ },
+ "Garrulax_sannio": {
+  "zh": "棕噪鹛",
+  "alias": [],
+  "sci": "Garrulax sannio",
+  "en": "",
+  "intro": "棕噪鹛（输入学名 Garrulax sannio）属于鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属，是体色棕褐、结群喧闹的中型噪鹛；该中文名与学名在名录间的对应存在出入，本条目仅记录噪鹛属层面可确认的信息。",
+  "taxo": "鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属",
+  "morph": {
+   "metrics": "",
+   "adult": "棕噪鹛为噪鹛属中体色以棕褐为主的类群，羽色整体偏暗棕，尾较长，嘴较粗壮。",
+   "juvenile": "",
+   "posture": "结群在灌丛与竹丛中层跳动穿行，尾常上翘。"
+  },
+  "habitat": {
+   "global": "噪鹛属种类集中分布于喜马拉雅至中国南方的山地与丘陵。",
+   "china": "中国南方山地灌丛有噪鹛属多种分布，其中文名「棕噪鹛」对应的具体物种需按名录核对。",
+   "env": "灌丛、竹丛与林缘。"
+  },
+  "behavior": {
+   "rhythm": "",
+   "hunt": "",
+   "diet": "杂食，取食昆虫、果实与种子。",
+   "voice": "鸣声响亮嘈杂，常成群呼应。",
+   "social": "结群活动。"
+  },
+  "breeding": {
+   "season": "",
+   "nest": "",
+   "eggs": "",
+   "chicks": ""
+  },
+  "protection": {
+   "status": "",
+   "law": ""
+  },
+  "trivia": [
+   "输入把「棕噪鹛」与学名 sannio 配在一起，但 sannio 是白颊噪鹛的学名，棕噪鹛属另一物种；因「棕噪鹛」的有效学名未能确证，本条保留原学名并只写噪鹛属层面的通用信息。",
+   "噪鹛属（Garrulax）在分子研究后被大幅拆分，属名与中文名的对应关系变动频繁，引用时应以学名为准。",
+   "噪鹛类多以家族群活动，成员之间靠响亮的哨音保持联系，密丛中往往先闻其声。"
+  ],
+  "confusion": [
+   {
+    "name": "白颊噪鹛（Garrulax sannio）",
+    "diff": "白颊噪鹛颊部白色、鸣声为重复哨音；「棕噪鹛」这一名称所指对象与之不同，本条不据 sannio 描述形态。"
+   },
+   {
+    "name": "山噪鹛（Garrulax davidi）",
+    "diff": "山噪鹛通体灰褐、分布于中国北方至西南山地；本条所述「棕噪鹛」以棕褐色调为主，两者不宜混同。"
+   }
+  ]
+ },
+ "Garrulax_rufogularis": {
+  "zh": "棕噪鹛",
+  "alias": [
+   "棕颏噪鹛"
+  ],
+  "sci": "Garrulax rufogularis",
+  "en": "Rufous-chinned Laughingthrush",
+  "intro": "棕噪鹛（学名 Garrulax rufogularis，英文名 Rufous-chinned Laughingthrush，别名棕颏噪鹛）属于鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属，颏部与喉部棕红，是喜马拉雅山地的林栖噪鹛。",
+  "taxo": "鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属",
+  "morph": {
+   "metrics": "体长约 22–25 厘米",
+   "adult": "颏部与喉部棕红色，眼先黑色，上体橄榄褐具暗色纵纹，下体皮白，尾羽末端色浅；嘴黑。",
+   "juvenile": "",
+   "posture": "在灌丛与竹丛下层跳动，结群活动。"
+  },
+  "habitat": {
+   "global": "分布于喜马拉雅山脉（尼泊尔至不丹、印度东北）至中国西藏东南部、云南西北部。",
+   "china": "见于西藏东南部与云南西北部的山地林下灌丛。",
+   "env": "山地常绿阔叶林与竹丛。"
+  },
+  "behavior": {
+   "rhythm": "昼行性。",
+   "hunt": "在枝叶间与地面觅食。",
+   "diet": "杂食，取食昆虫、果实与种子。",
+   "voice": "鸣声为响亮的哨音，群体常合唱。",
+   "social": "结群活动。"
+  },
+  "breeding": {
+   "season": "繁殖期 4–6 月。",
+   "nest": "巢筑于灌丛中，杯状。",
+   "eggs": "",
+   "chicks": ""
+  },
+  "protection": {
+   "status": "国家「三有」保护动物；IUCN 无危（LC）",
+   "law": "列入《有重要生态、科学、社会价值的陆生野生动物名录》，禁止非法猎捕与交易。"
+  },
+  "trivia": [
+   "输入把该学名（rufogularis）标为「棕噪鹛」，但其通行中文名是「棕颏噪鹛」；「棕噪鹛」对应的学名尚未确证，本条目按学名 rufogularis 撰写。",
+   "「棕颏」指颏部与喉部的棕红色，与另一条目中「棕噪鹛」一名所指的对象不同。",
+   "噪鹛类多在竹丛与灌丛下层活动，靠响亮的合唱声定位往往比目视更有效。"
+  ],
+  "confusion": [
+   {
+    "name": "红颈噪鹛（Garrulax ruficollis）",
+    "diff": "红颈噪鹛红色区域在喉与颈侧、上体灰色；rufogularis 红色限于颏与喉、上体橄榄褐带纵纹。"
+   },
+   {
+    "name": "白喉噪鹛（Garrulax albogularis）",
+    "diff": "白喉噪鹛喉部纯白、头顶栗红；rufogularis 喉部棕红、头顶不呈栗红。"
+   }
+  ]
+ },
+ "Garrulax_sukatschewi": {
+  "zh": "白脸噪鹛",
+  "alias": [],
+  "sci": "Garrulax sukatschewi",
+  "en": "",
+  "intro": "白脸噪鹛（学名 Garrulax sukatschewi）属于鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属，脸部大片白色、上体棕褐，分布区局限在中国中西部的山地灌丛。",
+  "taxo": "鸟纲 → 雀形目 → 噪鹛科 → 噪鹛属",
+  "morph": {
+   "metrics": "体长约 25–28 厘米",
+   "adult": "脸部（颊与眼周）白色，上体棕褐，下体皮白，尾较长；嘴黑。",
+   "juvenile": "",
+   "posture": "结群在灌丛中穿行。"
+  },
+  "habitat": {
+   "global": "分布于中国中西部山地（甘肃南部、四川北部、陕西南部一带）的灌丛与林缘，一般认为属中国特有或近特有种类。",
+   "china": "见于甘肃南部、四川北部、陕西南部的山地灌丛。",
+   "env": "山地灌丛、林缘与沟谷次生植被。"
+  },
+  "behavior": {
+   "rhythm": "昼行性。",
+   "hunt": "在枝叶间与地面觅食。",
+   "diet": "杂食，取食昆虫、果实与种子。",
+   "voice": "鸣声响亮，群体呼应。",
+   "social": "结群活动。"
+  },
+  "breeding": {
+   "season": "繁殖期 5–7 月。",
+   "nest": "巢筑于灌丛中，杯状。",
+   "eggs": "",
+   "chicks": ""
+  },
+  "protection": {
+   "status": "国家「三有」保护动物",
+   "law": "列入《有重要生态、科学、社会价值的陆生野生动物名录》，禁止非法猎捕与交易。"
+  },
+  "trivia": [
+   "「白脸」指其脸部大片白色，与褐色上体对比明显。",
+   "白脸噪鹛分布区局限在中国中西部的山地灌丛，野外记录不多。",
+   "噪鹛属是雀形目中的大属，种类多、分布集中于亚洲南部山地。"
+  ],
+  "confusion": [
+   {
+    "name": "白颊噪鹛（Garrulax sannio）",
+    "diff": "白颊噪鹛白色限于颊部、通体棕褐且分布广泛于南方；白脸噪鹛脸部白色面积更大、分布局限于中西部山地。"
+   },
+   {
+    "name": "山噪鹛（Garrulax davidi）",
+    "diff": "山噪鹛通体灰褐、脸部无大片白色；白脸噪鹛脸部明显白色。"
+   }
+  ]
+ }
+}
